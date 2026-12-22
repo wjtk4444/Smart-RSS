@@ -8,7 +8,27 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
      */
     const REMOVED_ITEMS_RETENTION = 365 * 24 * 60 * 60 * 1000;
 
+    /**
+     * How often to check if the next website may be asked
+     */
+    const QUEUE_CHECK_INTERVAL = 100;
+
     return class FeedLoader {
+        /**
+         * @param source {Source}
+         * @return {String} host that is asked for the feed
+         */
+        static getHost(source) {
+            if (source.get('proxyThroughFeedly')) {
+                return 'cloud.feedly.com';
+            }
+            try {
+                return new URL(source.get('url')).host;
+            } catch (e) {
+                return source.get('url');
+            }
+        }
+
         constructor(loader) {
             this.loader = loader;
             this.request = new XMLHttpRequest();
@@ -23,10 +43,41 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
             this.model.save({isLoading: false});
         }
 
+        abort() {
+            clearTimeout(this.queueTimeout);
+            this.request.abort();
+        }
+
         onLoad() {
-            if (this.request.status >= 400) {
-                return this.onFeedProcessed(false, true, `HTTP ${this.request.status}`);
+            const status = this.request.status;
+            if (status >= 400) {
+                // working feeds sometimes "disappear" for a while, it happens to YouTube
+                if (status >= 500 || status === 429 || (status === 404 && this.model.get('lastUpdate'))) {
+                    this.planRetry();
+                }
+                return this.onFeedProcessed(false, true, `HTTP ${status}`);
             }
+            let error;
+            try {
+                error = this.processResponse();
+            } catch (e) {
+                // worker has to be released, otherwise other feeds of this website would wait forever
+                console.log(`Failed to process ${this.model.get('url')}`, e);
+                error = 'XML';
+            }
+            return this.onFeedProcessed(!error, true, error);
+        }
+
+        planRetry() {
+            const requestedDelay = parseInt(this.request.getResponseHeader('Retry-After')) || 0;
+            this.loader.planRetry(this.model, this.retryNumber, requestedDelay * 1000);
+        }
+
+        /**
+         * Saves articles from downloaded feed
+         * @return {String|undefined} error
+         */
+        processResponse() {
             let parsedData = [];
             const proxy = this.model.get('proxyThroughFeedly');
             if (proxy) {
@@ -52,7 +103,7 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
                     // TODO: save error for later review
                     console.log(error.outerHTML);
                     console.log('Failed load source: ' + this.model.get('url') + (proxy ? 'using Feedly proxy' : ''));
-                    return this.onFeedProcessed(false, true, 'XML');
+                    return 'XML';
                 }
                 try {
                     const parser = new RSSParser(data, this.model);
@@ -205,7 +256,6 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
             this.improveTitle(this.model);
             // icon is not worth waiting for, feed is already loaded
             Favicon.refresh(this.model);
-            return this.onFeedProcessed();
         }
 
         async improveTitle(source) {
@@ -226,6 +276,7 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
         }
 
         onTimeout() {
+            this.planRetry();
             return this.onFeedProcessed(false, true, 'timeout');
         }
 
@@ -281,7 +332,8 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
             const data = {
                 isLoading: false,
                 lastChecked: Date.now(),
-                errorCount: success ? 0 : (isOnline ? this.model.get('errorCount') + 1 : this.model.get('errorCount')),
+                // retries belong to the same failed update
+                errorCount: success ? 0 : this.model.get('errorCount') + (isOnline && !this.retryNumber ? 1 : 0),
                 folderID: this.model.get('folderID') === '' ? '0' : this.model.get('folderID')
             };
             if (!success && isOnline) {
@@ -293,21 +345,27 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
                 ok: success || !isOnline
             });
             this.loader.sourceLoaded(this.model);
-            // setTimeout(() => {
+            this.loader.releaseHost(this.host);
             this.downloadNext();
-            // }, 100);
         }
 
         downloadNext() {
-            this.model = this.loader.sourcesToLoad.shift();
+            this.model = this.loader.takeSource();
             if (!this.model) {
-                return this.loader.workerFinished(this);
+                if (!this.loader.sourcesToLoad.length) {
+                    return this.loader.workerFinished(this);
+                }
+                this.queueTimeout = setTimeout(() => this.downloadNext(), QUEUE_CHECK_INTERVAL);
+                return;
             }
-            if (loader.sourcesLoading.includes(this.model)) {
-                // may happen if source is still loading after last attempt
+            this.host = FeedLoader.getHost(this.model);
+            this.retryNumber = this.loader.startAttempt(this.model);
+            if (sources.get(this.model.id) !== this.model) {
+                // removed while it was waiting
+                this.loader.sourceLoaded(this.model);
+                this.loader.hosts.delete(this.host);
                 return this.downloadNext();
             }
-            this.loader.sourcesLoading.push(this.model);
             if (settings.get('showSpinner')) {
                 this.model.set('isLoading', true);
             }
@@ -315,17 +373,21 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
             let url = this.model.get('url');
             if (proxy) {
                 const i = items.where({
-                    sourceID: sourceID
+                    sourceID: this.model.get('id')
                 });
                 let date = 0;
                 i.forEach((item) => {
-                    if (item.date > date) {
-                        date = item.date;
+                    if (item.get('date') > date) {
+                        date = item.get('date');
                     }
                 });
                 url = 'https://cloud.feedly.com/v3/streams/contents?streamId=feed%2F' + encodeURIComponent(url) + '&count=' + (1000) + ('&newerThan=' + (date));
             }
-            this.request.open('GET', url);
+            try {
+                this.request.open('GET', url);
+            } catch (e) {
+                return this.onFeedProcessed(false, true, 'URL');
+            }
             this.request.setRequestHeader('Cache-Control', 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0');
             this.request.setRequestHeader('Pragma', 'no-cache');
             this.request.setRequestHeader('X-Time-Stamp', Date.now());

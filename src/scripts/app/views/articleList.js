@@ -605,6 +605,10 @@ define([
                     return data.name || data.feeds.includes(item.get('sourceID'));
                 }, this);
                 this.addItems(items, data.multiple);
+                if (!this.selectedItems.length) {
+                    // previously displayed article doesn't belong to this list
+                    app.trigger('no-items:' + this.el.id);
+                }
             },
 
 

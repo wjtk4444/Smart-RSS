@@ -4,6 +4,16 @@
  */
 define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favicon', 'models/FeedLoader'], function (BB, RSSParser, animation, Favicon, FeedLoader) {
     /**
+     * Pause between two requests to the same website
+     */
+    const HOST_DELAY = 500;
+
+    /**
+     * How long to wait before consecutive retries after temporary error
+     */
+    const RETRY_DELAYS = [15 * 1000, 60 * 1000, 4 * 60 * 1000];
+
+    /**
      * Updates feeds and keeps info about progress
      * @class Loader
      * @constructor
@@ -66,50 +76,52 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
             this.sourcesToLoad = [];
             this.sourcesLoading = [];
             this.itemsDownloaded = false;
-            this.sourcesToLoad = [];
-            this.sourcesLoading = [];
             this.loaders = [];
+            this.hostDelay = HOST_DELAY;
+            this.retryDelays = RETRY_DELAYS;
+            // time when the next request to given host is allowed, Infinity while there is one in progress
+            this.hosts = new Map();
+            // planned retries by id of the source: {count, timeout}
+            this.retries = new Map();
         }
 
-        addSources(source) {
-            if (source instanceof Folder) {
-                this.addSources(sources.where({
-                    folderID: source.id
-                }));
-                return;
-            }
-            if (Array.isArray(source)) {
-                source.forEach((s) => {
-                    this.addSources(s);
-                });
-                return;
-            }
-            if (source instanceof Source) {
-                // don't add source to list if it is there already, it's going to get loaded soon enough
-                if (this.sourcesToLoad.includes(source)) {
-                    return;
-                }
-                this.sourcesToLoad.push(source);
-                this.maxSources = this.maxSources + 1;
+        /**
+         * Adds sources to the queue, each of them is there only once
+         * @param sourcesToAdd {Array} sources
+         * @param first {Boolean} load them before everything that is already waiting
+         */
+        addSources(sourcesToAdd, first = false) {
+            const added = [...new Set(sourcesToAdd)].filter((source) => {
+                return first || !(this.sourcesToLoad.includes(source) || this.sourcesLoading.includes(source));
+            });
+            const waiting = this.sourcesToLoad.filter((source) => !added.includes(source));
+            const newCount = added.length + waiting.length - this.sourcesToLoad.length;
+            this.sourcesToLoad = first ? [...added, ...waiting] : [...waiting, ...added];
+            if (newCount) {
+                this.maxSources = this.maxSources + newCount;
             }
         }
 
         abortDownloading() {
             this.sourcesToLoad = [];
+            this.retries.forEach((retry) => clearTimeout(retry.timeout));
+            this.retries.clear();
             this.loaders.forEach((loader) => {
-                loader.request.abort();
+                loader.abort();
             });
             this.loaders = [];
             this.sourcesLoading = [];
+            this.hosts.clear();
             this.workersFinished();
         }
 
         startDownloading() {
-            const workersRunning = this.loaders.length;
+            if (!this.sourcesToLoad.length) {
+                return;
+            }
             this.loading = true;
             animation.start();
-            const maxWorkers = Math.min(settings.get('concurrentDownloads'), this.sourcesToLoad.length);
-            const workers = Math.max(0, maxWorkers - workersRunning);
+            const workers = Math.min(settings.get('concurrentDownloads') - this.loaders.length, this.sourcesToLoad.length);
             for (let i = 0; i < workers; i++) {
                 const feedLoader = new FeedLoader(this);
                 this.loaders.push(feedLoader);
@@ -117,15 +129,83 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
             }
         }
 
+        /**
+         * Downloads feeds chosen by user, they don't wait for the ones that are updated automatically
+         * @param sourcesToDownload {Source|Folder|Array}
+         */
         download(sourcesToDownload) {
             if (!sourcesToDownload) {
                 return;
             }
-            if (!Array.isArray(sourcesToDownload)) {
-                sourcesToDownload = [sourcesToDownload];
-            }
-            this.addSources(sourcesToDownload);
+            const chosen = [].concat(sourcesToDownload).flatMap((source) => {
+                return source instanceof Folder ? sources.where({folderID: source.id}) : source;
+            });
+            this.addSources(chosen.filter((source) => source instanceof Source), true);
             this.startDownloading();
+        }
+
+        /**
+         * Takes from the queue first source which website may be asked right now
+         * @return {Source|undefined}
+         */
+        takeSource() {
+            const index = this.sourcesToLoad.findIndex((source) => {
+                return !this.sourcesLoading.includes(source) && (this.hosts.get(FeedLoader.getHost(source)) || 0) <= Date.now();
+            });
+            if (index === -1) {
+                return;
+            }
+            const [source] = this.sourcesToLoad.splice(index, 1);
+            this.sourcesLoading.push(source);
+            this.hosts.set(FeedLoader.getHost(source), Infinity);
+            return source;
+        }
+
+        /**
+         * Allows next request to the host, but not immediately
+         * @param host {String}
+         */
+        releaseHost(host) {
+            this.hosts.set(host, Date.now() + this.hostDelay);
+        }
+
+        /**
+         * Tells which retry is being started, 0 for regular update. Regular update replaces planned retry.
+         * @param source {Source}
+         * @return {Number}
+         */
+        startAttempt(source) {
+            const retry = this.retries.get(source.id);
+            if (!retry) {
+                return 0;
+            }
+            clearTimeout(retry.timeout);
+            this.retries.delete(source.id);
+            return retry.started ? retry.count : 0;
+        }
+
+        /**
+         * Plans another attempt to load source after temporary error
+         * @param source {Source}
+         * @param previousRetries {Number} how many times it was already repeated
+         * @param minDelay {Number} delay requested by the server, in ms
+         */
+        planRetry(source, previousRetries, minDelay = 0) {
+            const delay = this.retryDelays[previousRetries];
+            if (delay === undefined || minDelay > Math.max(...this.retryDelays)) {
+                return;
+            }
+            const retry = {count: previousRetries + 1, started: false};
+            retry.timeout = setTimeout(() => {
+                if (sources.get(source.id) !== source) {
+                    this.retries.delete(source.id);
+                    return;
+                }
+                retry.started = true;
+                this.addSources([source]);
+                this.startDownloading();
+            }, Math.max(delay, minDelay));
+            this.retries.set(source.id, retry);
         }
 
         downloadAll(force) {
