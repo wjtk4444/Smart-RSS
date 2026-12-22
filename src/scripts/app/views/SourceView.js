@@ -1,7 +1,7 @@
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon', 'modules/Locale'
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon', 'helpers/formatDateTime', 'modules/Locale'
     ],
-    function (BB, TopView, contextMenus, setFavicon, Locale) {
+    function (BB, TopView, contextMenus, setFavicon, formatDateTime, Locale) {
         return TopView.extend({
             className: 'sources-list-item source',
             list: null,
@@ -64,10 +64,11 @@ define([
                 }
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
-                if (this.model.get('errorCount') > 0) {
-                    const lastUpdate = this.model.get('lastUpdate');
-                    this.el.title += `\n${Locale.UPDATE_FAILED}: ${this.model.get('lastError') || '?'}`;
-                    this.el.title += `\n${Locale.LAST_UPDATE}: ${lastUpdate ? new Date(lastUpdate).toLocaleString() : Locale.NEVER}`;
+                const lastUpdate = this.model.get('lastUpdate');
+                this.el.title += `\n${Locale.LAST_UPDATE}: ${lastUpdate ? formatDateTime(lastUpdate) : Locale.NEVER}`;
+                const lastFailure = this.model.get('lastFailure');
+                if (lastFailure) {
+                    this.el.title += `\n${Locale.LAST_FAILURE}: ${formatDateTime(lastFailure)} (${this.model.get('lastError') || '?'})`;
                 }
 
                 while (this.el.firstChild) {

@@ -217,6 +217,7 @@ define(['backbone', 'preps/indexeddb'], function (BB) {
             detectFeeds: true,
             showAllFeeds: true,
             showPinned: true,
+            showTrash: true,
             showOnlyUnreadSources: 'no',
             displayFaviconInsteadOfPin: '0',
             faviconSource: 'internal',

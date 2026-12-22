@@ -33,6 +33,7 @@ define(['backbone'], function (BB) {
             faviconExpires: 0,
             errorCount: 0,
             lastError: '',
+            lastFailure: 0,
             lastArticle: 0,
             uid: '',
             openEnclosure: 'global',

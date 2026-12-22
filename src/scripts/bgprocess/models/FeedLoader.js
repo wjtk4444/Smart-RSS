@@ -282,9 +282,12 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
                 isLoading: false,
                 lastChecked: Date.now(),
                 errorCount: success ? 0 : (isOnline ? this.model.get('errorCount') + 1 : this.model.get('errorCount')),
-                lastError: success ? '' : (error || this.model.get('lastError')),
                 folderID: this.model.get('folderID') === '' ? '0' : this.model.get('folderID')
             };
+            if (!success && isOnline) {
+                data.lastError = error;
+                data.lastFailure = data.lastChecked;
+            }
             this.model.save(data);
             this.model.trigger('update', {
                 ok: success || !isOnline

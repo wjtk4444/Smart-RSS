@@ -4,7 +4,7 @@
  */
 define([
         'backbone',
-        'helpers/formatDate',
+        'helpers/formatDateTime',
         'helpers/stripTags',
         'helpers/articleContent',
         'helpers/articleDetails',
@@ -19,7 +19,7 @@ define([
 
     ],
     function (BB,
-              formatDate,
+              formatDateTime,
               stripTags,
               articleContent,
               articleDetails,
@@ -179,20 +179,6 @@ define([
             },
 
             /**
-             * Gets formatted date (according to settings) from given unix time
-             * @method getFormattedDate
-             * @param unixtime {Number}
-             */
-            getFormattedDate: function (unixtime) {
-                const dateFormats = {normal: 'DD.MM.YYYY', iso: 'YYYY-MM-DD', us: 'MM/DD/YYYY'};
-                const pickedFormat = dateFormats[bg.settings.get('dateType') || 'normal'] || dateFormats['normal'];
-
-                const timeFormat = bg.settings.get('hoursFormat') === '12h' ? 'H:mm a' : 'hh:mm:ss';
-
-                return formatDate(new Date(unixtime), pickedFormat + ' ' + timeFormat);
-            },
-
-            /**
              * Rendering of article is delayed with timeout for 50ms to speed up quick select changes in article list.
              * This property contains descriptor for that timeout.
              * @property renderTimeout
@@ -345,7 +331,7 @@ define([
                 fragment.querySelector('h1').textContent = title;
 
                 fragment.querySelector('.author').textContent = model.get('author');
-                fragment.querySelector('.date').textContent = this.getFormattedDate(model.get('date'));
+                fragment.querySelector('.date').textContent = formatDateTime(model.get('date'), true);
                 const pinButton = fragment.querySelector('.pin-button');
                 pinButton.title = Locale.PIN;
                 pinButton.classList.toggle('pinned', model.get('pinned'));

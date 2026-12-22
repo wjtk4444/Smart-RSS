@@ -61,7 +61,7 @@ define([
                 bg.sources.on('change:folderID', this.handleChangeFolder, this);
                 bg.folders.on('add', this.addFolder, this);
                 bg.sources.on('clear-events', this.handleClearEvents, this);
-                bg.settings.on('change:showOnlyUnreadSources', this.insertFeeds, this);
+                bg.settings.on('change:showOnlyUnreadSources change:showAllFeeds change:showPinned change:showTrash', this.insertFeeds, this);
 
                 this.on('pick', this.handlePick);
 
@@ -113,18 +113,18 @@ define([
                 });
                 this.selectedItems = [];
                 this.addFolders(bg.folders);
-                if (bg.settings.get('showPinned')) {
-                    this.addSpecial(specials.pinned);
-                }
                 if (bg.settings.get('showAllFeeds')) {
                     this.addSpecial(specials.allFeeds);
                 }
 
                 this.addSources(bg.sources);
 
-
-                this.addSpecial(specials.trash);
-
+                if (bg.settings.get('showPinned')) {
+                    this.addSpecial(specials.pinned);
+                }
+                if (bg.settings.get('showTrash')) {
+                    this.addSpecial(specials.trash);
+                }
 
                 return this;
             },
@@ -190,7 +190,7 @@ define([
                     bg.sources.off('change:folderID', this.handleChangeFolder, this);
                     bg.folders.off('add', this.addFolder, this);
                     bg.sources.off('clear-events', this.handleClearEvents, this);
-                    bg.settings.off('change:showOnlyUnreadSources', this.insertFeeds, this);
+                    bg.settings.off('change:showOnlyUnreadSources change:showAllFeeds change:showPinned change:showTrash', this.insertFeeds, this);
                 }
             },
 
@@ -230,7 +230,7 @@ define([
                     if (special) {
                         special.insertAdjacentElement('afterend', view.render().el);
                     } else {
-                        this.el.insertAdjacentElement('beforeend', view.render().el);
+                        this.insertAboveSpecials(view.render().el);
                     }
                 }
             },
@@ -322,8 +322,16 @@ define([
                     first.insertAdjacentElement('afterend', view.render().el);
                     return;
                 }
-                this.el.insertAdjacentElement('beforeend', view.render().el);
+                this.insertAboveSpecials(view.render().el);
+            },
 
+            /**
+             * Pinned and trash stay at the bottom of the list
+             * @method insertAboveSpecials
+             * @param element {HTMLElement}
+             */
+            insertAboveSpecials: function (element) {
+                this.el.insertBefore(element, this.el.querySelector('.special:not(.topSpecial)'));
             },
 
             /**
