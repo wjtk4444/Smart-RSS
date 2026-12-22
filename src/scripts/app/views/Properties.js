@@ -6,38 +6,48 @@ define([
         return Dialog.extend({
             id: 'properties',
             current: null,
+            heading: Locale.PROPERTIES,
+
+            /**
+             * Reads values of the form, except for the password as it has to be encrypted
+             * @method getSourceData
+             * @return Object
+             */
+            getSourceData: function () {
+                const value = (selector) => this.el.querySelector(selector).value;
+                return {
+                    title: value('#prop-title').trim(),
+                    url: app.fixURL(value('#prop-url').trim()),
+                    username: value('#prop-username'),
+                    folderID: value('#prop-parent'),
+                    updateEvery: parseInt(value('#prop-update-every')),
+                    autoremove: parseInt(value('#prop-autoremove')),
+                    autoremovesetting: value('#prop-autoremovesetting'),
+                    proxyThroughFeedly: this.el.querySelector('#prop-proxy').checked,
+                    openEnclosure: value('#openEnclosure'),
+                    defaultView: value('#defaultView')
+                };
+            },
             save: function () {
-                const updateEvery = parseInt(document.querySelector('#prop-update-every').value);
-                const autoRemove = parseInt(document.querySelector('#prop-autoremove').value);
-                const autoRemoveSetting = document.querySelector('#prop-autoremovesetting').value;
-                const folderId = document.querySelector('#prop-parent').value;
+                const updateEvery = parseInt(this.el.querySelector('#prop-update-every').value);
+                const autoRemove = parseInt(this.el.querySelector('#prop-autoremove').value);
+                const autoRemoveSetting = this.el.querySelector('#prop-autoremovesetting').value;
+                const folderId = this.el.querySelector('#prop-parent').value;
 
                 if (this.current instanceof bg.Source) {
                     /* encrypt the password */
-                    this.current.setPass(document.querySelector('#prop-password').value);
+                    this.current.setPass(this.el.querySelector('#prop-password').value);
 
-                    this.current.save({
-                        title: document.querySelector('#prop-title').value,
-                        url: app.fixURL(document.querySelector('#prop-url').value),
-                        username: document.querySelector('#prop-username').value,
-                        folderID: folderId,
-                        updateEvery: updateEvery,
-                        autoremove: autoRemove,
-                        autoremovesetting: autoRemoveSetting,
-                        proxyThroughFeedly: document.querySelector('#prop-proxy').checked,
-                        openEnclosure: document.querySelector('#openEnclosure').value,
-                        defaultView: document.querySelector('#defaultView').value
-                    });
+                    this.current.save(this.getSourceData());
                     if (folderId === '0') {
                         this.current.unset('folderID');
                     }
-                    // this.render();
                 } else {
                     let iterator = [];
                     if (this.current instanceof bg.Folder) {
                         iterator = bg.sources.where({folderID: this.current.id});
                         this.current.save({
-                            title: document.querySelector('#prop-title').value
+                            title: this.el.querySelector('#prop-title').value
                         });
 
                     } else if (Array.isArray(this.current)) {
@@ -86,10 +96,10 @@ define([
 
                 fragment.appendChild(details);
 
-                this.open(Locale.PROPERTIES, fragment);
+                this.open(this.heading, fragment);
 
                 let folders = bg.folders;
-                let parentSelect = document.querySelector('#prop-parent');
+                let parentSelect = this.el.querySelector('#prop-parent');
                 folders.forEach((folder) => {
                     const option = document.createElement('option');
                     option.textContent = folder.get('title');
@@ -100,12 +110,12 @@ define([
                     parentSelect.insertAdjacentElement('beforeend', option);
                 });
 
-                document.querySelector('#prop-update-every').value = this.current.get('updateEvery');
-                document.querySelector('#prop-autoremove').value = this.current.get('autoremove');
-                document.querySelector('#prop-autoremovesetting').value = this.current.get('autoremovesetting');
-                document.querySelector('#openEnclosure').value = this.current.get('openEnclosure');
-                document.querySelector('#defaultView').value = this.current.get('defaultView');
-                document.querySelector('#prop-proxy').checked = !!this.current.get('proxyThroughFeedly');
+                this.el.querySelector('#prop-update-every').value = this.current.get('updateEvery');
+                this.el.querySelector('#prop-autoremove').value = this.current.get('autoremove');
+                this.el.querySelector('#prop-autoremovesetting').value = this.current.get('autoremovesetting');
+                this.el.querySelector('#openEnclosure').value = this.current.get('openEnclosure');
+                this.el.querySelector('#defaultView').value = this.current.get('defaultView');
+                this.el.querySelector('#prop-proxy').checked = !!this.current.get('proxyThroughFeedly');
             },
             renderGroup: function () {
                 const isFolder = this.current instanceof bg.Folder;
@@ -177,10 +187,10 @@ define([
                     parentSelect.insertAdjacentElement('beforeend', option);
                 });
 
-                this.open(Locale.PROPERTIES, fragment);
+                this.open(this.heading, fragment);
 
 
-                const elementUpdateEvery = document.querySelector('#prop-update-every');
+                const elementUpdateEvery = this.el.querySelector('#prop-update-every');
                 if (properties.updateEveryDiffers) {
                     const option = document.createRange().createContextualFragment(`<option value="-2">&lt;mixed&gt;</option>`);
                     elementUpdateEvery.prepend(option);
@@ -189,7 +199,7 @@ define([
                     elementUpdateEvery.value = params.firstUpdate;
                 }
 
-                const elementParent = document.querySelector('#prop-parent');
+                const elementParent = this.el.querySelector('#prop-parent');
                 if (properties.folderIdDiffers) {
                     const option = document.createRange().createContextualFragment(`<option value="-2">&lt;mixed&gt;</option>`);
                     elementParent.prepend(option);
@@ -198,7 +208,7 @@ define([
                     elementParent.value = params.firstFolderId;
                 }
 
-                const elementAutoremove = document.querySelector('#prop-autoremove');
+                const elementAutoremove = this.el.querySelector('#prop-autoremove');
                 if (properties.autoremoveDiffers) {
                     const option = document.createRange().createContextualFragment(`<option value="-2">&lt;mixed&gt;</option>`);
                     elementAutoremove.prepend(option);
@@ -207,7 +217,7 @@ define([
                     elementAutoremove.value = params.firstAutoremove;
                 }
 
-                const elementAutoremoveSetting = document.querySelector('#prop-autoremovesetting');
+                const elementAutoremoveSetting = this.el.querySelector('#prop-autoremovesetting');
                 const firstAutoremoveSetting = firstSource.get('autoremovesetting');
                 if (listOfSources.some((source) => source.get('autoremovesetting') !== firstAutoremoveSetting)) {
                     const option = document.createRange().createContextualFragment(`<option value="-2">&lt;mixed&gt;</option>`);

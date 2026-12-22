@@ -2,42 +2,18 @@
  * @module App
  * @submodule views/AddFeed
  */
-define([
-    'views/Dialog', 'modules/Locale', 'text!templates/addFeed.html'
-], function (Dialog, Locale, addFeedTemplate) {
+define(['views/Properties', 'modules/Locale'], function (Properties, Locale) {
     /**
-     * Form for adding new feed
+     * Form for adding new feed, has the same fields as properties of the feed
      * @class AddFeed
      * @constructor
-     * @extends views/Dialog
+     * @extends views/Properties
      */
-    return Dialog.extend({
+    return Properties.extend({
         id: 'add-feed',
+        heading: Locale.ADD_RSS_SOURCE,
 
         show: function () {
-            this.open(Locale.ADD_RSS_SOURCE, document.createRange().createContextualFragment(Locale.translateHTML(addFeedTemplate)));
-        },
-
-        save: function () {
-            const address = this.el.querySelector('[name=address]').value.trim();
-            const title = this.el.querySelector('[name=title]').value.trim();
-            this.addFeed(app.fixURL(address), title);
-        },
-
-        /**
-         * Adds feed to the selected folder, or selects the feed if it was already added
-         * @method addFeed
-         * @param url {String}
-         * @param title {String} title of the feed is used when empty
-         */
-        addFeed: function (url, title) {
-            const uid = url.replace(/^(.*:)?(\/\/)?(www*?\.)?/, '').replace(/\/$/, '');
-            const duplicate = bg.sources.findWhere({uid: uid});
-            if (duplicate) {
-                app.trigger('focus-feed', duplicate.get('id'));
-                return;
-            }
-
             let folderID = '0';
             const selected = require('views/feedList').selectedItems[0];
             // make sure source is not added to folder which is not in db
@@ -45,12 +21,39 @@ define([
                 folderID = selected.model.get('id');
             }
 
-            const newFeed = bg.sources.create({
-                title: title || url,
-                url: url,
-                updateEvery: -1,
-                folderID: folderID
-            }, {wait: true});
+            this.current = new bg.Source({folderID: folderID});
+            this.renderSource();
+
+            // address is the only thing needed, so it goes first
+            const address = this.el.querySelector('#prop-url');
+            address.required = true;
+            address.pattern = '.*\\S.*';
+            address.closest('.dialog-fields').prepend(address.closest('label'));
+            address.focus();
+        },
+
+        /**
+         * Adds the feed, or selects it if it was already added
+         * @method save
+         */
+        save: function () {
+            const data = this.getSourceData();
+            const uid = data.url.replace(/^(.*:)?(\/\/)?(www*?\.)?/, '').replace(/\/$/, '');
+            const duplicate = bg.sources.findWhere({uid: uid});
+            if (duplicate) {
+                app.trigger('focus-feed', duplicate.get('id'));
+                return;
+            }
+
+            // address gets replaced with title of the feed
+            data.title = data.title || data.url;
+            const password = this.el.querySelector('#prop-password').value;
+            if (password) {
+                this.current.setPass(password);
+                data.password = this.current.get('password');
+            }
+
+            const newFeed = bg.sources.create(data, {wait: true});
             app.trigger('focus-feed', newFeed.get('id'));
         }
     });
