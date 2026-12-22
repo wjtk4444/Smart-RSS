@@ -3,9 +3,9 @@
  * @submodule views/FolderView
  */
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/updateInterval'
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/updateInterval', 'modules/Locale'
     ],
-    function (BB, TopView, contextMenus, updateInterval) {
+    function (BB, TopView, contextMenus, updateInterval, Locale) {
 
         /**
          * View for Folder in feed list
@@ -207,9 +207,13 @@ define([
                 }
                 this.el.querySelector('.source-title').textContent = data.title;
                 this.el.querySelector('.source-counter').textContent = data.count;
-                updateInterval.render(this.el.querySelector('.source-interval'), updateInterval.ofFolder(this.model.id));
+                const interval = updateInterval.ofFolder(this.model.id);
+                updateInterval.render(this.el.querySelector('.source-interval'), interval);
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
+                if (interval !== null) {
+                    this.el.title += `\n${Locale.UPDATE_INTERVAL}: ${updateInterval.format(interval)}`;
+                }
 
                 return this;
             },

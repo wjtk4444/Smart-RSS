@@ -68,7 +68,13 @@ define(['modules/Locale'], function (Locale) {
             const icon = document.createElement('span');
             icon.className = 'mask-icon';
             icon.style.setProperty('--icon', `url(/images/icons/${minutes ? 'clock' : 'clock-off'}.svg)`);
-            element.append(icon, this.format(minutes));
+            if (minutes) {
+                element.append(icon, this.format(minutes));
+                return;
+            }
+            icon.setAttribute('role', 'img');
+            icon.setAttribute('aria-label', this.format(minutes));
+            element.append(icon);
         }
     };
 });
