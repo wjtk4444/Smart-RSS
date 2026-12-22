@@ -206,7 +206,7 @@ define([
             refreshIntervals: function () {
                 clearTimeout(this.intervalsTimeout);
                 this.intervalsTimeout = setTimeout(() => {
-                    this.el.querySelectorAll('.folder, .source').forEach((element) => element.view.render());
+                    this.el.querySelectorAll('.special, .folder, .source').forEach((element) => element.view.render());
                 }, 0);
             },
 

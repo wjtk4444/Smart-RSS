@@ -1,5 +1,5 @@
-define(['views/TopView', 'text!templates/specialView.html'],
-    function (TopView, specialView) {
+define(['views/TopView', 'text!templates/specialView.html', 'helpers/updateInterval', 'modules/Locale'],
+    function (TopView, specialView, updateInterval, Locale) {
         return TopView.extend({
             className: 'sources-list-item special',
             /*events: {
@@ -41,6 +41,7 @@ define(['views/TopView', 'text!templates/specialView.html'],
                         this.render(true);
                     }
                     this.setTitle(bg.info.get('allCountUnread'), bg.info.get('allCountTotal'));
+                    this.el.title += `\n${Locale.UPDATE_INTERVAL}: ${updateInterval.format(bg.Source.getDefaultUpdateInterval())}`;
                     return;
                 }
                 if (this.model.get('name') === 'pinned') {
@@ -83,6 +84,10 @@ define(['views/TopView', 'text!templates/specialView.html'],
                 fragment.querySelector('.source-icon').style.setProperty('--icon', `url("/images/icons/${data.icon}.svg")`);
                 fragment.querySelector('.source-title').textContent = data.title;
                 fragment.querySelector('.source-counter').textContent = data.count;
+                if (data.name === 'all-feeds') {
+                    // default one, used by feeds without their own setting
+                    updateInterval.render(fragment.querySelector('.source-interval'), bg.Source.getDefaultUpdateInterval());
+                }
                 this.el.appendChild(fragment);
 
                 if (!noinfo) {

@@ -317,8 +317,7 @@ input[type=search]::placeholder {
   white-space: nowrap;
 }
 
-.folder > .source-title,
-.source > .source-title {
+.sources-list-item > .source-title {
   flex: 0 1 auto;
 }
 
