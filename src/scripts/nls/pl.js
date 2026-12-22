@@ -91,6 +91,8 @@ define({
 	REALLY_EMPTY_TRASH: 'Czy na pewno chcesz opróżnić kosz?',
 	RENAME: 'Zmień nazwę',
 	FOLDER_NAME: 'Nazwa folderu',
+	ROOT_FOLDER: 'Brak',
+	OPEN_HOME: 'Otwórz stronę główną',
 	LAST_FAILURE: 'Ostatnia nieudana aktualizacja',
 	LAST_UPDATE: 'Ostatnia udana aktualizacja',
 

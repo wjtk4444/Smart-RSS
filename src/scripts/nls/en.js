@@ -91,6 +91,8 @@ define({
     REALLY_EMPTY_TRASH: 'Do you really want to completely delete all articles from trash?',
     RENAME: 'Rename',
     FOLDER_NAME: 'Folder name',
+    ROOT_FOLDER: 'None',
+    OPEN_HOME: 'Open home page',
     LAST_FAILURE: 'Last failed update',
     LAST_UPDATE: 'Last successful update',
 
