@@ -401,11 +401,7 @@ define([
 
                 const link = frameDocument.querySelector('#smart-rss-url');
                 link.setAttribute('href', url || '');
-                link.title = url;
-                const address = document.createElement('span');
-                address.textContent = videoId ? '' : articleContent.shortenUrl(url).split('/')[0];
-                link.replaceChildren(videoId ? Locale.OPEN_ON_YOUTUBE : Locale.FULL_ARTICLE, address);
-                address.hidden = !!videoId;
+                link.textContent = url;
             },
 
             /**

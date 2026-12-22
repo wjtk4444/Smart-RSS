@@ -180,38 +180,10 @@ hr {
 }
 
 #smart-rss-url {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: 100%;
-  padding: 0.45rem 0.85rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  color: var(--text);
   font-size: 0.875rem;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-#smart-rss-url:hover {
-  background: var(--bg-hover);
+  overflow-wrap: anywhere;
 }
 
 #smart-rss-url[href=''] {
   display: none;
-}
-
-#smart-rss-url::after {
-  content: "";
-  flex: none;
-  width: 0.95rem;
-  height: 0.95rem;
-  background: var(--text-muted);
-  mask: url("/images/icons/external.svg") center / contain no-repeat;
-}
-
-#smart-rss-url span {
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

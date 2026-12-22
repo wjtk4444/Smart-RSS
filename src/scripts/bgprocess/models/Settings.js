@@ -78,6 +78,7 @@ define(['backbone', 'preps/indexeddb'], function (BB) {
   --bg-articles: #fafafb;
   --bg-content: #fff;
   --bg-raised: #fff;
+  --bg-heading: #e9e9ee;
   --bg-hover: #0000000d;
   --bg-active: #0000001a;
   --bg-code: #f1f1f4;
@@ -101,6 +102,7 @@ define(['backbone', 'preps/indexeddb'], function (BB) {
   --bg-articles: #17181b;
   --bg-content: #1c1d21;
   --bg-raised: #26272c;
+  --bg-heading: #2b2c33;
   --bg-hover: #ffffff0f;
   --bg-active: #ffffff1f;
   --bg-code: #26272c;

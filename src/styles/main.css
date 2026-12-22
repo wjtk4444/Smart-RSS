@@ -511,12 +511,19 @@ input[type=search]::placeholder {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0.7rem 0.9rem 0.35rem 1.65rem;
-  background: var(--bg-articles);
-  color: var(--text-muted);
+  padding: 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--bg-heading);
+  color: var(--text);
   font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* the last article already has a line below */
+.articles-list-item + .date-group {
+  margin-top: -1px;
+  border-top: 1px solid var(--line-strong);
 }
 
 .articles-list-item {
