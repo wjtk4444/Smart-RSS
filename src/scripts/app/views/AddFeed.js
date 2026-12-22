@@ -2,7 +2,9 @@
  * @module App
  * @submodule views/AddFeed
  */
-define(['views/Properties', 'modules/Locale'], function (Properties, Locale) {
+define([
+    'views/Properties', 'modules/Locale', 'helpers/articleDetails', 'sites/index'
+], function (Properties, Locale, articleDetails, sites) {
     /**
      * Form for adding new feed, has the same fields as properties of the feed
      * @class AddFeed
@@ -30,6 +32,25 @@ define(['views/Properties', 'modules/Locale'], function (Properties, Locale) {
             address.pattern = '.*\\S.*';
             address.closest('.dialog-fields').prepend(address.closest('label'));
             address.focus();
+        },
+
+        /**
+         * Replaces address of the website with address of its feed
+         * @method prepare
+         */
+        prepare: async function () {
+            const input = this.el.querySelector('#prop-url');
+            const url = app.fixURL(input.value.trim());
+            try {
+                const feedUrl = await sites.getFeedUrl(url, articleDetails.tools);
+                if (feedUrl) {
+                    input.value = feedUrl;
+                }
+                return '';
+            } catch (e) {
+                console.log('Could not find feed of ' + url, e);
+                return Locale.FEED_NOT_FOUND;
+            }
         },
 
         /**

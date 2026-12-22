@@ -114,6 +114,7 @@ define({
     SORTING: 'Sorting',
     SECONDARY_SORTING: 'Secondary sorting',
 
+    FEED_NOT_FOUND: 'Could not find a feed at this address. Try again, or enter address of the feed.',
     OPEN_ON: 'Open on',
     SIZE: 'Size',
     CATEGORY: 'Category',

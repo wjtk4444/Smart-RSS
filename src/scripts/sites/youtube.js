@@ -60,6 +60,40 @@ define(function () {
         },
 
         /**
+         * Accepts addresses of channels, playlists and videos (channel of the video is used)
+         */
+        getFeedUrl: async function (url, tools) {
+            const isShort = url.hostname === 'youtu.be';
+            if ((!isShort && !/^(www\.|m\.)?youtube\.com$/.test(url.hostname)) || url.pathname.startsWith('/feeds/')) {
+                return null;
+            }
+            const getChannelFeed = (id) => `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+
+            const channel = /^\/channel\/(UC[\w-]{22})/.exec(url.pathname);
+            if (channel) {
+                return getChannelFeed(channel[1]);
+            }
+            if (url.pathname === '/playlist' && url.searchParams.get('list')) {
+                return `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(url.searchParams.get('list'))}`;
+            }
+
+            const videoId = getVideoId(url.toString());
+            if (videoId) {
+                const page = await tools.getPage(getWatchUrl(videoId));
+                return getChannelFeed(tools.readObject(page.text, 'ytInitialPlayerResponse').videoDetails.channelId);
+            }
+            if (!/^\/(@|c\/|user\/)[^/]/.test(url.pathname)) {
+                return null;
+            }
+            const page = await tools.getPage(`https://www.youtube.com${url.pathname}`);
+            const id = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"|"externalId":"(UC[\w-]{22})"/.exec(page.text);
+            if (!id) {
+                throw new Error('No identifier of the channel');
+            }
+            return getChannelFeed(id[1] || id[2]);
+        },
+
+        /**
          * Avatar of the channel
          */
         getIconAddress: async function (url, getDocument) {

@@ -14,6 +14,7 @@ Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LIC
 - images and summaries downloaded from websites when the feed doesn't provide them
 - new articles are always inserted in the right place of the list
 - refreshing the reader doesn't close its tab
+- channels of YouTube, repositories of GitHub, games on Steam, Nyaa and Hacker News can be added using ordinary addresses of their pages
 - icons of feeds are verified, YouTube channels use their avatars
 - videos stay read after their title changes
 

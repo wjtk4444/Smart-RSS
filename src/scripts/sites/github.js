@@ -6,9 +6,23 @@
 define(function () {
     const PAGE = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(?:releases\/tag\/([^?#]+)|commit\/[0-9a-f]+)/;
 
+    const NOT_OWNERS = ['orgs', 'users', 'settings', 'topics', 'collections', 'marketplace', 'sponsors', 'features', 'search', 'apps', 'notifications'];
+
     return {
         name: 'github',
         title: 'GitHub',
+
+        getFeedUrl: function (url) {
+            const [, owner, name, type, ...rest] = url.pathname.replace(/\/$/, '').split('/');
+            if (!/^(www\.)?github\.com$/.test(url.hostname) || !name || NOT_OWNERS.includes(owner) || /\.atom$/.test(url.pathname)) {
+                return null;
+            }
+            const repository = `https://github.com/${owner}/${name.replace(/\.git$/, '')}`;
+            if (type === 'commits' && rest.length) {
+                return `${repository}/commits/${rest.join('/')}.atom`;
+            }
+            return `${repository}/${type === 'tags' ? 'tags' : 'releases'}.atom`;
+        },
 
         /**
          * Avatar of the owner

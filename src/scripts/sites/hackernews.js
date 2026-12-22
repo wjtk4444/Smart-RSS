@@ -13,6 +13,10 @@ define(function () {
         name: 'hackernews',
         title: 'Hacker News',
 
+        getFeedUrl: function (url) {
+            return url.hostname === 'news.ycombinator.com' && ['/', '/news'].includes(url.pathname) ? 'https://news.ycombinator.com/rss' : null;
+        },
+
         parse: function (node) {
             const comments = [...node.children].find((element) => element.localName === 'comments');
             const match = comments && DISCUSSION.exec(comments.textContent.trim());

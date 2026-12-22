@@ -44,7 +44,11 @@ define(['backbone', 'modules/Locale'], function (BB, Locale) {
             ok.textContent = Locale.OK;
             buttons.append(cancel, ok);
 
-            form.append(heading, fields, buttons);
+            const error = document.createElement('p');
+            error.className = 'dialog-error';
+            error.setAttribute('role', 'alert');
+
+            form.append(heading, fields, error, buttons);
             this.el.replaceChildren(form);
             if (!this.el.open) {
                 this.el.showModal();
@@ -56,8 +60,35 @@ define(['backbone', 'modules/Locale'], function (BB, Locale) {
             this.el.close();
         },
 
-        handleSubmit: function (event) {
+        /**
+         * Called before the dialog gets closed, override to correct or reject the entered values
+         * @method prepare
+         * @return {Promise} message explaining why values can't be saved, dialog stays open then
+         */
+        prepare: async function () {
+            return '';
+        },
+
+        handleSubmit: async function (event) {
             event.preventDefault();
+            const form = event.target;
+            const submit = form.querySelector('[type=submit]');
+            const error = form.querySelector('.dialog-error');
+            if (submit.disabled) {
+                return;
+            }
+            submit.disabled = true;
+            error.textContent = '';
+            const message = await this.prepare();
+            submit.disabled = false;
+            // might have been cancelled or opened again in the meantime
+            if (!this.el.open || !form.isConnected) {
+                return;
+            }
+            if (message) {
+                error.textContent = message;
+                return;
+            }
             // closing gives focus back to the page, has to be done before anything else gets selected
             this.hide();
             this.save();

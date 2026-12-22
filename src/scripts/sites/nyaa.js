@@ -13,6 +13,26 @@ define(function () {
         // files are still the same after changing the title
         keepsRead: true,
 
+        /**
+         * Accepts home page, results of search and uploads of the user
+         */
+        getFeedUrl: function (url) {
+            const user = /^\/user\/([^/]+)\/?$/.exec(url.pathname);
+            if (!/^(sukebei\.)?nyaa\.si$/.test(url.hostname) || (!user && url.pathname !== '/') || url.searchParams.get('page') === 'rss') {
+                return null;
+            }
+            const feed = new URL('/?page=rss', url.origin);
+            ['q', 'c', 'f', 'u'].forEach((name) => {
+                if (url.searchParams.get(name)) {
+                    feed.searchParams.set(name, url.searchParams.get(name));
+                }
+            });
+            if (user) {
+                feed.searchParams.set('u', decodeURIComponent(user[1]));
+            }
+            return feed.toString();
+        },
+
         parse: function (node) {
             const values = {};
             [...node.children].forEach((element) => {

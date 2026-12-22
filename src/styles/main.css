@@ -504,6 +504,22 @@ input[type=search]::placeholder {
   font-size: 0.875rem;
 }
 
+.dialog-error {
+  margin: 0;
+  padding: 0.25rem 1.25rem;
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+
+.dialog-error:empty {
+  display: none;
+}
+
+.dialog button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
 .dialog-buttons {
   display: flex;
   justify-content: flex-end;

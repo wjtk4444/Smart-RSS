@@ -15,6 +15,10 @@
  * - getFeedTitle(url, title) - promise of better title for feed that calls itself title, null to keep it
  * - getIconAddress(url, getDocument) - promise of address of the icon for given feed, null to use icon of the website
  *
+ * used when feed is added:
+ * - getFeedUrl(url, tools) - (promise of) address of the feed for given address of the website, null if it's not supported,
+ *   throws if there should be a feed, but it can't be found; url is an object of URL
+ *
  * used by the reader:
  * - matches(url) - recognizes article by its address, not needed if it was recognized by parse
  * - download(url, tools, signal, data) - promise of details that feed doesn't have, saved with the article, null if there are none
@@ -57,6 +61,21 @@ define(['./youtube', './nyaa', './steam', './github', './hackernews'], function 
          */
         find: function (model) {
             return this.get(model.get('site')) || sites.find((site) => site.matches && site.matches(model.get('url'))) || null;
+        },
+
+        /**
+         * @param address {String}
+         * @return {Promise} address of the feed, or null if none of the sites recognizes the address
+         */
+        getFeedUrl: async function (address, tools) {
+            const url = new URL(address);
+            for (const site of sites) {
+                const feedUrl = site.getFeedUrl && await site.getFeedUrl(url, tools);
+                if (feedUrl) {
+                    return feedUrl;
+                }
+            }
+            return null;
         },
 
         getEmbed: function (url) {

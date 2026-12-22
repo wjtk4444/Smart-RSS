@@ -77,7 +77,11 @@ define(function () {
         };
     }
 
+    const tools = {getPage, getJSON, getArticleDetails, readObject};
+
     return {
+        tools: tools,
+
         /**
          * @param model {Item}
          * @return {Object|null} details downloaded before
@@ -102,7 +106,7 @@ define(function () {
                 return null;
             }
             try {
-                const details = await (site ? site.download(url, {getPage, getJSON, getArticleDetails, readObject}, signal, JSON.parse(model.get('siteData') || '{}')) : getArticleDetails(url, signal));
+                const details = await (site ? site.download(url, tools, signal, JSON.parse(model.get('siteData') || '{}')) : getArticleDetails(url, signal));
                 if (details && !model.get('deleted') && (!site || !site.isComplete || site.isComplete(details))) {
                     // string, because objects created here disappear with this window
                     model.save('details', JSON.stringify(details));

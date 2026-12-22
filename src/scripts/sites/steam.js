@@ -32,6 +32,11 @@ define(function () {
             };
         },
 
+        getFeedUrl: function (url) {
+            const id = getAppId(url.toString());
+            return id && !url.pathname.startsWith('/feeds/') ? `${STORE}/feeds/news/app/${id}/` : null;
+        },
+
         /**
          * Feed is called "570 RSS Feed"
          */

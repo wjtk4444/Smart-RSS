@@ -114,6 +114,7 @@ define({
     SORTING: 'Sortowanie',
     SECONDARY_SORTING: 'Sortowanie drugorzędne',
 
+    FEED_NOT_FOUND: 'Nie udało się znaleźć kanału RSS pod tym adresem. Spróbuj ponownie albo podaj adres samego kanału RSS.',
     OPEN_ON: 'Otwórz na',
     SIZE: 'Rozmiar',
     CATEGORY: 'Kategoria',
