@@ -3,53 +3,25 @@
  * @submodule views/AddFeed
  */
 define([
-    'backbone', 'modules/Locale', 'text!templates/addFeed.html'
-], function (BB, Locale, addFeedTemplate) {
+    'views/Dialog', 'modules/Locale', 'text!templates/addFeed.html'
+], function (Dialog, Locale, addFeedTemplate) {
     /**
      * Form for adding new feed
      * @class AddFeed
      * @constructor
-     * @extends Backbone.View
+     * @extends views/Dialog
      */
-    return BB.View.extend({
-        tagName: 'form',
+    return Dialog.extend({
         id: 'add-feed',
-        events: {
-            'submit': 'handleSubmit',
-            'click [type=button]': 'hide',
-            'keydown': 'handleKeyDown'
-        },
-
-        initialize: function () {
-            this.el.hidden = true;
-        },
 
         show: function () {
-            this.el.replaceChildren(document.createRange().createContextualFragment(Locale.translateHTML(addFeedTemplate)));
-            this.el.hidden = false;
-            this.el.elements.address.focus();
+            this.open(Locale.ADD_RSS_SOURCE, document.createRange().createContextualFragment(Locale.translateHTML(addFeedTemplate)));
         },
 
-        hide: function () {
-            this.el.hidden = true;
-        },
-
-        handleKeyDown: function (event) {
-            // otherwise app would handle keys as its shortcuts
-            event.stopPropagation();
-            if (event.key === 'Escape') {
-                this.hide();
-            }
-        },
-
-        handleSubmit: function (event) {
-            event.preventDefault();
-            const address = this.el.elements.address.value.trim();
-            if (!address) {
-                return;
-            }
-            this.addFeed(app.fixURL(address), this.el.elements.title.value.trim());
-            this.hide();
+        save: function () {
+            const address = this.el.querySelector('[name=address]').value.trim();
+            const title = this.el.querySelector('[name=title]').value.trim();
+            this.addFeed(app.fixURL(address), title);
         },
 
         /**

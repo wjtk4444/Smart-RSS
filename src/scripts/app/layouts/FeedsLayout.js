@@ -4,9 +4,9 @@
  */
 define([
         'layouts/Layout', 'views/ToolbarView', 'views/feedList',
-        'instances/contextMenus', 'views/Properties', 'views/AddFeed', 'mixins/resizable', 'views/IndicatorView'
+        'instances/contextMenus', 'views/Properties', 'views/AddFeed', 'views/AddFolder', 'mixins/resizable', 'views/IndicatorView'
     ],
-    function (Layout, ToolbarView, feedList, contextMenus, Properties, AddFeed, resizable, IndicatorView) {
+    function (Layout, ToolbarView, feedList, contextMenus, Properties, AddFeed, AddFolder, resizable, IndicatorView) {
 
         const toolbar = bg.toolbars.findWhere({region: 'feeds'});
 
@@ -34,6 +34,7 @@ define([
                     this.attach('toolbar', new ToolbarView({model: toolbar}));
                     this.attach('properties', new Properties);
                     this.attach('addFeed', new AddFeed);
+                    this.attach('addFolder', new AddFolder);
                     this.attach('feedList', feedList);
                     this.attach('indicator', new IndicatorView);
                 });

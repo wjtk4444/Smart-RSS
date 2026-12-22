@@ -3,7 +3,7 @@
   <input id="prop-title" placeholder="{{FETCH_TITLE_TIP}}" title="{{FETCH_TITLE_TIP}}" type="text" value=""/>
 </label>
 
-<label id="property-title-address">{{ADDRESS}}: <input id="prop-url" type="url" value=""/></label>
+<label id="property-title-address">{{ADDRESS}}: <input id="prop-url" type="text" inputmode="url" value=""/></label>
 
 <label>{{UPDATE}}: <select id="prop-update-every">
   <option value="-1">{{USE_GLOBAL_SETTING}}</option>
@@ -39,12 +39,9 @@
 
 <label>{{AUTOREMOVE_SETTING}}:
   <select id="prop-autoremovesetting">
-    <option value="GLOBAL">{{USE_GLOBAL_SETTING}}</option>
+    <option value="USE_GLOBAL">{{USE_GLOBAL_SETTING}}</option>
     <option value="ALL">{{REMOVE_ALL}}</option>
     <option value="KEEP_UNVISITED">{{KEEP_UNVISITED}}</option>
     <option value="KEEP_UNREAD">{{KEEP_UNREAD}}</option>
   </select>
 </label>
-
-<button id="prop-ok">{{OK}}</button>
-<button id="prop-cancel">{{CANCEL}}</button>

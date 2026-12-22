@@ -160,7 +160,6 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 icon: 'properties',
                 title: Locale.PROPERTIES,
                 fn: function () {
-                    app.feeds.addFeed.hide();
                     const properties = app.feeds.properties;
                     const feedList = require('views/feedList');
                     const feeds = feedList.getSelectedFeeds();
@@ -179,7 +178,6 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 icon: 'add',
                 title: Locale.ADD_RSS_SOURCE,
                 fn: function () {
-                    app.feeds.properties.hide();
                     app.feeds.addFeed.show();
                 }
             },
@@ -187,14 +185,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 icon: 'add-folder',
                 title: Locale.NEW_FOLDER,
                 fn: function () {
-                    const title = (prompt(Locale.FOLDER_NAME + ': ') || '').trim();
-                    if (!title) {
-                        return;
-                    }
-
-                    bg.folders.create({
-                        title: title
-                    }, {wait: true});
+                    app.feeds.addFolder.show();
                 }
             },
             focus: {

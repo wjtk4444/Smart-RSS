@@ -1,31 +1,15 @@
 define([
-        'backbone', 'modules/Locale', 'text!templates/propertiesView.html', 'text!templates/propertiesDetails.html'
+        'views/Dialog', 'modules/Locale', 'text!templates/propertiesView.html', 'text!templates/propertiesDetails.html'
     ],
-    function (BB, Locale, propertiesTemplate, propertiesDetails) {
+    function (Dialog, Locale, propertiesTemplate, propertiesDetails) {
 
-        return BB.View.extend({
+        return Dialog.extend({
             id: 'properties',
             current: null,
-            events: {
-                'click button': 'handleClick',
-                'keydown button': 'handleKeyDown'
-            },
-            handleClick: function (event) {
-                const target = event.currentTarget;
-                if (target.id === 'prop-cancel') {
-                    this.hide();
-                } else if (target.id === 'prop-ok') {
-                    this.saveData();
-                }
-            },
-            saveData: function () {
-                if (!this.current) {
-                    this.hide();
-                    return;
-                }
-
+            save: function () {
                 const updateEvery = parseInt(document.querySelector('#prop-update-every').value);
                 const autoRemove = parseInt(document.querySelector('#prop-autoremove').value);
+                const autoRemoveSetting = document.querySelector('#prop-autoremovesetting').value;
                 const folderId = document.querySelector('#prop-parent').value;
 
                 if (this.current instanceof bg.Source) {
@@ -39,6 +23,7 @@ define([
                         folderID: folderId,
                         updateEvery: updateEvery,
                         autoremove: autoRemove,
+                        autoremovesetting: autoRemoveSetting,
                         proxyThroughFeedly: document.querySelector('#prop-proxy').checked,
                         openEnclosure: document.querySelector('#openEnclosure').value,
                         defaultView: document.querySelector('#defaultView').value
@@ -68,6 +53,11 @@ define([
                             source.save({autoremove: autoRemove});
                         });
                     }
+                    if (autoRemoveSetting !== '-2') {
+                        iterator.forEach(function (source) {
+                            source.save({autoremovesetting: autoRemoveSetting});
+                        });
+                    }
 
                     if (folderId >= 0) {
                         iterator.forEach(function (source) {
@@ -79,16 +69,6 @@ define([
                         });
                     }
                 }
-                this.hide();
-
-            },
-            handleKeyDown: function (e) {
-                if (e.keyCode === 13) {
-                    this.handleClick(e);
-                }
-            },
-            initialize: function () {
-                this.el.hidden = true;
             },
             renderSource: function () {
                 /* decrypt password */
@@ -104,9 +84,9 @@ define([
                 details.querySelector('#prop-password').value = properties.password;
                 details.querySelector('#prop-proxy').value = properties.proxyThroughFeedly;
 
-                fragment.insertBefore(details, fragment.querySelector('button'));
+                fragment.appendChild(details);
 
-                this.el.appendChild(fragment);
+                this.open(Locale.PROPERTIES, fragment);
 
                 let folders = bg.folders;
                 let parentSelect = document.querySelector('#prop-parent');
@@ -122,6 +102,7 @@ define([
 
                 document.querySelector('#prop-update-every').value = this.current.get('updateEvery');
                 document.querySelector('#prop-autoremove').value = this.current.get('autoremove');
+                document.querySelector('#prop-autoremovesetting').value = this.current.get('autoremovesetting');
                 document.querySelector('#openEnclosure').value = this.current.get('openEnclosure');
                 document.querySelector('#defaultView').value = this.current.get('defaultView');
                 document.querySelector('#prop-proxy').checked = !!this.current.get('proxyThroughFeedly');
@@ -130,13 +111,16 @@ define([
                 const isFolder = this.current instanceof bg.Folder;
                 const listOfSources = isFolder ? bg.sources.where({folderID: this.current.id}) : this.current;
 
+                // folder may be empty
+                const firstSource = listOfSources[0] || new bg.Source();
+
                 const params = {
                     updateEveryDiffers: false,
                     autoremoveDiffers: false,
                     folderIdDiffers: false,
-                    firstUpdate: listOfSources[0].get('updateEvery'),
-                    firstAutoremove: listOfSources[0].get('autoremove'),
-                    firstFolderId: listOfSources[0].get('folderID')
+                    firstUpdate: firstSource.get('updateEvery'),
+                    firstAutoremove: firstSource.get('autoremove'),
+                    firstFolderId: firstSource.get('folderID')
                 };
 
 
@@ -193,7 +177,7 @@ define([
                     parentSelect.insertAdjacentElement('beforeend', option);
                 });
 
-                this.el.appendChild(fragment);
+                this.open(Locale.PROPERTIES, fragment);
 
 
                 const elementUpdateEvery = document.querySelector('#prop-update-every');
@@ -222,31 +206,25 @@ define([
                 } else {
                     elementAutoremove.value = params.firstAutoremove;
                 }
+
+                const elementAutoremoveSetting = document.querySelector('#prop-autoremovesetting');
+                const firstAutoremoveSetting = firstSource.get('autoremovesetting');
+                if (listOfSources.some((source) => source.get('autoremovesetting') !== firstAutoremoveSetting)) {
+                    const option = document.createRange().createContextualFragment(`<option value="-2">&lt;mixed&gt;</option>`);
+                    elementAutoremoveSetting.prepend(option);
+                    elementAutoremoveSetting.value = -2;
+                } else {
+                    elementAutoremoveSetting.value = firstAutoremoveSetting;
+                }
             },
 
-            render: function () {
-                if (!this.current) {
-                    return;
-                }
-                while (this.el.firstChild) {
-                    this.el.removeChild(this.el.firstChild);
-                }
-
+            show: function (source) {
+                this.current = source;
                 if (this.current instanceof bg.Source) {
                     this.renderSource();
                 } else {
                     this.renderGroup();
                 }
-                return this;
-            },
-            show: function (source) {
-                this.current = source;
-                this.render();
-
-                this.el.hidden = false;
-            },
-            hide: function () {
-                this.el.hidden = true;
             }
         });
     });
