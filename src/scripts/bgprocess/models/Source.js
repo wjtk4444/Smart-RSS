@@ -3,6 +3,8 @@
  * @submodule models/Source
  */
 define(['backbone'], function (BB) {
+    const TOLERATED_ERRORS = 3;
+    const TOLERATED_TIME = 24 * 60 * 60 * 1000;
 
     /**
      * Feed module
@@ -30,6 +32,7 @@ define(['backbone'], function (BB) {
             favicon: '/images/feed.png',
             faviconExpires: 0,
             errorCount: 0,
+            lastError: '',
             lastArticle: 0,
             uid: '',
             openEnclosure: 'global',
@@ -39,6 +42,29 @@ define(['backbone'], function (BB) {
 
         initialize: function () {
             this.set('isLoading', false);
+        },
+
+        /**
+         * Single failures are common (e.g. YouTube is often temporarily unavailable) and there's nothing to do about them.
+         * Feed is broken when it never worked, or when it has not been working for a while
+         * @method isBroken
+         * @return Boolean
+         */
+        isBroken: function () {
+            const lastUpdate = this.get('lastUpdate');
+            if (!this.get('errorCount')) {
+                return false;
+            }
+            return !lastUpdate || (this.get('errorCount') >= TOLERATED_ERRORS && Date.now() - lastUpdate > TOLERATED_TIME);
+        },
+
+        /**
+         * How many times longer than usual to wait before the next update
+         * @method getDelayMultiplier
+         * @return Number
+         */
+        getDelayMultiplier: function () {
+            return Math.max(1, 1 + this.get('errorCount') - TOLERATED_ERRORS);
         },
 
         getPass: function () {

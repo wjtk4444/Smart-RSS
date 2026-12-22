@@ -356,11 +356,9 @@ input[type=search]::placeholder {
   transform: rotate(90deg);
 }
 
-.broken > .icon,
 .loading > .icon,
 .sources-list-item:not(.loading) > .source-icon.loading,
 .sources-list-item:not(.broken) > .source-icon.broken,
-.sources-list-item.loading > .source-icon.broken,
 .folder:not(.opened) > .source-icon.opened,
 .folder.opened > .source-icon.closed {
   display: none;
@@ -371,6 +369,8 @@ input[type=search]::placeholder {
 }
 
 .source-icon.mask-icon.broken {
+  flex-basis: 0.875rem;
+  height: 0.875rem;
   color: var(--accent);
 }
 
@@ -441,7 +441,7 @@ input[type=search]::placeholder {
 /**
  * Properties of the feed
  */
-#properties {
+:is(#properties, #add-feed) {
   padding: 0.75rem;
   max-height: 75%;
   overflow-y: auto;
@@ -449,21 +449,21 @@ input[type=search]::placeholder {
   background: var(--bg-raised);
 }
 
-#properties label {
+:is(#properties, #add-feed) label {
   display: block;
   margin-bottom: 0.6rem;
   color: var(--text-secondary);
   font-size: 0.75rem;
 }
 
-#properties summary {
+:is(#properties, #add-feed) summary {
   margin-bottom: 0.6rem;
   font-size: 0.75rem;
   cursor: pointer;
 }
 
-#properties input:not([type=checkbox]),
-#properties select {
+:is(#properties, #add-feed) input:not([type=checkbox]),
+:is(#properties, #add-feed) select {
   display: block;
   width: 100%;
   height: 1.9rem;
@@ -476,7 +476,7 @@ input[type=search]::placeholder {
   font-size: 0.8125rem;
 }
 
-#properties button {
+:is(#properties, #add-feed) button {
   height: 1.9rem;
   min-width: 5.5rem;
   margin: 0.2rem 0.35rem 0 0;
@@ -487,11 +487,12 @@ input[type=search]::placeholder {
   cursor: pointer;
 }
 
-#properties button:hover {
+:is(#properties, #add-feed) button:hover {
   background: var(--bg-hover);
 }
 
-#properties #prop-ok {
+#properties #prop-ok,
+#add-feed [type=submit] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-text);

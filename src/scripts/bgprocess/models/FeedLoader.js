@@ -24,6 +24,9 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
         }
 
         onLoad() {
+            if (this.request.status >= 400) {
+                return this.onFeedProcessed(false, true, `HTTP ${this.request.status}`);
+            }
             let parsedData = [];
             const proxy = this.model.get('proxyThroughFeedly');
             if (proxy) {
@@ -49,7 +52,7 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                     // TODO: save error for later review
                     console.log(error.outerHTML);
                     console.log('Failed load source: ' + this.model.get('url') + (proxy ? 'using Feedly proxy' : ''));
-                    return this.onFeedProcessed(false);
+                    return this.onFeedProcessed(false, true, 'XML');
                 }
                 try {
                     const parser = new RSSParser(data, this.model);
@@ -202,7 +205,7 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
         }
 
         onTimeout() {
-            return this.onFeedProcessed(false);
+            return this.onFeedProcessed(false, true, 'timeout');
         }
 
         onError() {
@@ -249,7 +252,7 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                 });
         }
 
-        onFeedProcessed(success = true, isOnline = true) {
+        onFeedProcessed(success = true, isOnline = true, error = '') {
             isOnline = isOnline && (typeof navigator.onLine !== 'undefined' ? navigator.onLine : true);
             if (success && isOnline) {
                 this.removeOldItems(this.model);
@@ -258,6 +261,7 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                 isLoading: false,
                 lastChecked: Date.now(),
                 errorCount: success ? 0 : (isOnline ? this.model.get('errorCount') + 1 : this.model.get('errorCount')),
+                lastError: success ? '' : (error || this.model.get('lastError')),
                 folderID: this.model.get('folderID') === '' ? '0' : this.model.get('folderID')
             };
             this.model.save(data);

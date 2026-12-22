@@ -1,7 +1,7 @@
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon'
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon', 'modules/Locale'
     ],
-    function (BB, TopView, contextMenus, setFavicon) {
+    function (BB, TopView, contextMenus, setFavicon, Locale) {
         return TopView.extend({
             className: 'sources-list-item source',
             list: null,
@@ -47,7 +47,7 @@ define([
                     this.el.classList.add('has-unread');
                 }
 
-                if ((this.model.get('errorCount') > 0) && !this.model.get('isLoading')) {
+                if (this.model.isBroken()) {
                     this.el.classList.add('broken');
                 }
 
@@ -64,6 +64,11 @@ define([
                 }
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
+                if (this.model.get('errorCount') > 0) {
+                    const lastUpdate = this.model.get('lastUpdate');
+                    this.el.title += `\n${Locale.UPDATE_FAILED}: ${this.model.get('lastError') || '?'}`;
+                    this.el.title += `\n${Locale.LAST_UPDATE}: ${lastUpdate ? new Date(lastUpdate).toLocaleString() : Locale.NEVER}`;
+                }
 
                 while (this.el.firstChild) {
                     this.el.removeChild(this.el.firstChild);

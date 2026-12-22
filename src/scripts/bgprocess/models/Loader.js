@@ -145,7 +145,7 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
                     if (!lastChecked) {
                         return true;
                     }
-                    const multiplier = 1 + source.get('errorCount');
+                    const multiplier = source.getDelayMultiplier();
                     const finalFrequency = Math.min(updateFrequency * 60 * 1000 * multiplier, 7 * 24 * 60 * 60 * 1000) - 60 * 1000;
                     // reduce by a minute to not delay loading by extra minute if new load starts early
                     return lastChecked <= Date.now() - finalFrequency;

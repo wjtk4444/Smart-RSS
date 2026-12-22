@@ -91,6 +91,8 @@ define({
 	REALLY_EMPTY_TRASH: 'Czy na pewno chcesz opróżnić kosz?',
 	RENAME: 'Zmień nazwę',
 	FOLDER_NAME: 'Nazwa folderu',
+	UPDATE_FAILED: 'Ostatnia aktualizacja nie powiodła się',
+	LAST_UPDATE: 'Ostatnia udana aktualizacja',
 
 	AUTOREMOVE: 'Usuwaj automatycznie starsze niż',
 	OLDER_THAN_DAY: 'Dzień',

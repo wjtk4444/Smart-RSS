@@ -160,6 +160,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 icon: 'properties',
                 title: Locale.PROPERTIES,
                 fn: function () {
+                    app.feeds.addFeed.hide();
                     const properties = app.feeds.properties;
                     const feedList = require('views/feedList');
                     const feeds = feedList.getSelectedFeeds();
@@ -178,36 +179,8 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 icon: 'add',
                 title: Locale.ADD_RSS_SOURCE,
                 fn: function () {
-                    let url = (prompt(Locale.RSS_FEED_URL) || '').trim();
-                    if (!url) {
-                        return;
-                    }
-
-                    let folderID = '0';
-                    const list = require('views/feedList');
-                    if (list.selectedItems.length && list.selectedItems[0].el.classList.contains('folder')) {
-                        const fid = list.selectedItems[0].model.get('id');
-                        // make sure source is not added to folder which is not in db
-                        if (bg.folders.get(fid)) {
-                            folderID = fid;
-                        }
-                    }
-
-                    url = app.fixURL(url);
-                    const uid = url.replace(/^(.*:)?(\/\/)?(www*?\.)?/, '').replace(/\/$/, '');
-                    const duplicate = bg.sources.findWhere({uid: uid});
-
-                    if (!duplicate) {
-                        const newFeed = bg.sources.create({
-                            title: url,
-                            url: url,
-                            updateEvery: -1,
-                            folderID: folderID
-                        }, {wait: true});
-                        app.trigger('focus-feed', newFeed.get('id'));
-                    } else {
-                        app.trigger('focus-feed', duplicate.get('id'));
-                    }
+                    app.feeds.properties.hide();
+                    app.feeds.addFeed.show();
                 }
             },
             addFolder: {
