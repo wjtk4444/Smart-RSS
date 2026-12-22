@@ -68,6 +68,18 @@ define(['backbone'], function (BB) {
             return Math.max(1, 1 + this.get('errorCount') - TOLERATED_ERRORS);
         },
 
+        /**
+         * @method getUpdateInterval
+         * @return Number how often feed is updated in minutes, 0 if it's updated only manually
+         */
+        getUpdateInterval: function () {
+            const updateEvery = parseInt(this.get('updateEvery'));
+            if (updateEvery === 0 || settings.get('disableAutoUpdate')) {
+                return 0;
+            }
+            return updateEvery > 0 ? updateEvery : Source.getDefaultUpdateInterval();
+        },
+
         getPass: function () {
             const str = this.get('password');
             if (str.indexOf('enc:') !== 0) {
@@ -93,6 +105,15 @@ define(['backbone'], function (BB) {
             this.set('password', enc);
         }
 
+    }, {
+        /**
+         * @method getDefaultUpdateInterval
+         * @static
+         * @return Number interval of feeds without their own setting
+         */
+        getDefaultUpdateInterval: function () {
+            return settings.get('disableAutoUpdate') ? 0 : parseInt(settings.get('updateFrequency')) || 0;
+        }
     });
 
     return Source;

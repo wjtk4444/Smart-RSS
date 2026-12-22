@@ -95,6 +95,7 @@ define({
     OPEN_HOME: 'Open home page',
     LAST_FAILURE: 'Last failed update',
     LAST_UPDATE: 'Last successful update',
+    UPDATE_INTERVAL: 'Update interval',
 
     AUTOREMOVE: 'Automatically remove after',
     OLDER_THAN_DAY: 'Older than day',

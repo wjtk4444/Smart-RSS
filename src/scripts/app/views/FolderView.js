@@ -3,9 +3,9 @@
  * @submodule views/FolderView
  */
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus',
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/updateInterval'
     ],
-    function (BB, TopView, contextMenus) {
+    function (BB, TopView, contextMenus, updateInterval) {
 
         /**
          * View for Folder in feed list
@@ -27,6 +27,7 @@ define([
             <span class="source-icon mask-icon closed" style="--icon: url(/images/icons/folder.svg)"></span>
             <span class="source-icon mask-icon opened" style="--icon: url(/images/icons/folder-open.svg)"></span>
             <div class="source-title"></div>
+            <div class="source-interval"></div>
             <div class="source-counter"></div>`,
 
             /**
@@ -206,6 +207,7 @@ define([
                 }
                 this.el.querySelector('.source-title').textContent = data.title;
                 this.el.querySelector('.source-counter').textContent = data.count;
+                updateInterval.render(this.el.querySelector('.source-interval'), updateInterval.ofFolder(this.model.id));
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
 

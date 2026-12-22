@@ -139,25 +139,23 @@ define([
                 /**
                  * Test if all selected feeds has the same properties or if they are mixed
                  */
-                if (!isFolder) {
-                    params.updateEveryDiffers = listOfSources.some(function (c) {
-                        if (params.firstUpdate !== c.get('updateEvery')) {
-                            return true;
-                        }
-                    });
+                params.updateEveryDiffers = listOfSources.some(function (c) {
+                    if (params.firstUpdate !== c.get('updateEvery')) {
+                        return true;
+                    }
+                });
 
-                    params.autoremoveDiffers = listOfSources.some(function (c) {
-                        if (params.firstAutoremove !== c.get('autoremove')) {
-                            return true;
-                        }
-                    });
+                params.autoremoveDiffers = listOfSources.some(function (c) {
+                    if (params.firstAutoremove !== c.get('autoremove')) {
+                        return true;
+                    }
+                });
 
-                    params.folderIdDiffers = listOfSources.some(function (c) {
-                        if (params.firstFolderId !== c.get('folderID')) {
-                            return true;
-                        }
-                    });
-                }
+                params.folderIdDiffers = listOfSources.some(function (c) {
+                    if (params.firstFolderId !== c.get('folderID')) {
+                        return true;
+                    }
+                });
 
                 /**
                  * Create HTML

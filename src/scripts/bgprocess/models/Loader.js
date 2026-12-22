@@ -211,13 +211,8 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
         downloadAll(force) {
             let sourcesArr = sources.toArray();
             if (!force) {
-                let globalUpdateFrequency = settings.get('updateFrequency');
                 sourcesArr = sourcesArr.filter(function (source) {
-                    let sourceUpdateFrequency = source.get('updateEvery');
-                    if (sourceUpdateFrequency === 0) {
-                        return false;
-                    }
-                    let updateFrequency = sourceUpdateFrequency > 0 ? sourceUpdateFrequency : globalUpdateFrequency;
+                    const updateFrequency = source.getUpdateInterval();
                     if (updateFrequency === 0) {
                         return false;
                     }

@@ -1,7 +1,7 @@
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon', 'helpers/formatDateTime', 'modules/Locale'
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon', 'helpers/formatDateTime', 'helpers/updateInterval', 'modules/Locale'
     ],
-    function (BB, TopView, contextMenus, setFavicon, formatDateTime, Locale) {
+    function (BB, TopView, contextMenus, setFavicon, formatDateTime, updateInterval, Locale) {
         return TopView.extend({
             className: 'sources-list-item source',
             list: null,
@@ -64,6 +64,8 @@ define([
                 }
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
+                const interval = this.model.getUpdateInterval();
+                this.el.title += `\n${Locale.UPDATE_INTERVAL}: ${updateInterval.format(interval)}`;
                 const lastUpdate = this.model.get('lastUpdate');
                 this.el.title += `\n${Locale.LAST_UPDATE}: ${lastUpdate ? formatDateTime(lastUpdate) : Locale.NEVER}`;
                 const lastFailure = this.model.get('lastFailure');
@@ -79,6 +81,7 @@ define([
                 setFavicon(fragment.querySelector('.source-icon.icon'), data.favicon);
                 fragment.querySelector('.source-title').textContent = data.title;
                 fragment.querySelector('.source-counter').textContent = data.count;
+                updateInterval.render(fragment.querySelector('.source-interval'), updateInterval.isDifferentThanParent(this.model) ? interval : null);
                 this.el.appendChild(fragment);
 
                 if (bg.sourceToFocus === this.model.get('id')) {

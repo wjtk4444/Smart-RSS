@@ -62,6 +62,8 @@ define([
                 bg.folders.on('add', this.addFolder, this);
                 bg.sources.on('clear-events', this.handleClearEvents, this);
                 bg.settings.on('change:showOnlyUnreadSources change:showAllFeeds change:showPinned change:showTrash', this.insertFeeds, this);
+                bg.sources.on('add destroy change:updateEvery change:folderID', this.refreshIntervals, this);
+                bg.settings.on('change:updateFrequency change:disableAutoUpdate', this.refreshIntervals, this);
 
                 this.on('pick', this.handlePick);
 
@@ -191,7 +193,21 @@ define([
                     bg.folders.off('add', this.addFolder, this);
                     bg.sources.off('clear-events', this.handleClearEvents, this);
                     bg.settings.off('change:showOnlyUnreadSources change:showAllFeeds change:showPinned change:showTrash', this.insertFeeds, this);
+                    bg.sources.off('add destroy change:updateEvery change:folderID', this.refreshIntervals, this);
+                    bg.settings.off('change:updateFrequency change:disableAutoUpdate', this.refreshIntervals, this);
                 }
+            },
+
+            /**
+             * Interval of the folder depends on its feeds and feeds are compared to the folder, so all of them may change
+             * @method refreshIntervals
+             * @triggered when update interval of any feed may be different
+             */
+            refreshIntervals: function () {
+                clearTimeout(this.intervalsTimeout);
+                this.intervalsTimeout = setTimeout(() => {
+                    this.el.querySelectorAll('.folder, .source').forEach((element) => element.view.render());
+                }, 0);
             },
 
             /**

@@ -317,6 +317,27 @@ input[type=search]::placeholder {
   white-space: nowrap;
 }
 
+.folder > .source-title,
+.source > .source-title {
+  flex: 0 1 auto;
+}
+
+.source-interval {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.source-interval > .mask-icon {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
 .has-unread > .source-title {
   font-weight: 600;
 }

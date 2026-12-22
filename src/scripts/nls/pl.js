@@ -95,6 +95,7 @@ define({
 	OPEN_HOME: 'Otwórz stronę główną',
 	LAST_FAILURE: 'Ostatnia nieudana aktualizacja',
 	LAST_UPDATE: 'Ostatnia udana aktualizacja',
+	UPDATE_INTERVAL: 'Częstotliwość aktualizacji',
 
 	AUTOREMOVE: 'Usuwaj automatycznie starsze niż',
 	OLDER_THAN_DAY: 'Dzień',
