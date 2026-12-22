@@ -1,239 +1,241 @@
 /**
+ * Downloads icons of feeds
  * @module BgProcess
- * @submodule modules/toDataURI
+ * @submodule libs/favicon
  */
 define(function () {
+    const DEFAULT_ICON = '/images/feed.png';
+    const ICON_SIZE = 64;
+    const MAX_CANDIDATES = 6;
+    const HOUR = 60 * 60;
+    const DAY = 24 * HOUR;
+
+    /**
+     * Feeds from the same website (e.g. YouTube) are usually updated together, don't download the same icon many times
+     */
+    const pending = new Map();
+
+    function now() {
+        return Math.round(Date.now() / 1000);
+    }
+
+    async function request(url, read) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(url, {signal: controller.signal, credentials: 'include'});
+            if (!response.ok) {
+                throw new Error(`${response.status} on ${url}`);
+            }
+            return await read(response);
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    function getWebsite(source) {
+        for (const address of [source.get('base'), source.get('url')]) {
+            try {
+                const url = new URL(address);
+                if (/^https?:$/.test(url.protocol)) {
+                    return url;
+                }
+            } catch (e) {
+                // try next one
+            }
+        }
+        return null;
+    }
+
+    function isYouTube(url) {
+        return /(^|\.)youtube\.com$/.test(url.hostname);
+    }
+
+    function getDocument(url) {
+        return request(url, async (response) => {
+            return {
+                document: new DOMParser().parseFromString(await response.text(), 'text/html'),
+                url: response.url || url
+            };
+        });
+    }
+
+    function resolveUrl(address, base) {
+        try {
+            return new URL(address, base).toString();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * The smaller the number, the better the icon
+     */
+    function rateIcon(link) {
+        const rel = link.getAttribute('rel').toLowerCase();
+        if (rel.includes('apple-touch')) {
+            return 1000;
+        }
+        const size = parseInt(link.getAttribute('sizes'), 10);
+        if (!size) {
+            return 100;
+        }
+        return size >= 32 ? size - 32 : 200 - size;
+    }
+
+    async function getCandidates(website) {
+        if (settings.get('faviconSource') === 'duckduckgo') {
+            return ['https://icons.duckduckgo.com/ip3/' + website.host + '.ico'];
+        }
+        if (settings.get('faviconSource') === 'google') {
+            return ['https://www.google.com/s2/favicons?sz=64&domain=' + website.host];
+        }
+
+        const candidates = [];
+        try {
+            const page = await getDocument(website.origin + '/');
+            [...page.document.querySelectorAll('link[rel~="icon" i][href], link[rel~="apple-touch-icon" i][href]')]
+                .sort((a, b) => rateIcon(a) - rateIcon(b))
+                .forEach((link) => candidates.push(resolveUrl(link.getAttribute('href'), page.url)));
+        } catch (e) {
+            // website itself may be unavailable, the icon still may be there
+        }
+        return [...new Set(candidates.filter(Boolean).slice(0, MAX_CANDIDATES - 1).concat(website.origin + '/favicon.ico'))];
+    }
+
+    async function getAvatar(website) {
+        const page = await getDocument(website.toString());
+        const image = page.document.querySelector('meta[property="og:image"]');
+        if (!image || !/^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\//.test(image.content)) {
+            throw new Error('No avatar on ' + website);
+        }
+        return image.content.replace(/=s\d+/, '=s' + ICON_SIZE * 2);
+    }
+
+    function readAsDataURL(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    /**
+     * Servers happen to respond with error pages or broken files, make sure that image can be displayed
+     */
+    async function toIcon(dataURI, isVector) {
+        const image = new Image();
+        image.src = dataURI;
+        await image.decode();
+        if (isVector) {
+            return dataURI;
+        }
+        const {naturalWidth: width, naturalHeight: height} = image;
+        if (width < 2 || height < 2) {
+            throw new Error('Icon is empty');
+        }
+        if (Math.max(width, height) <= ICON_SIZE) {
+            return dataURI;
+        }
+        const scale = ICON_SIZE / Math.max(width, height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png');
+    }
+
+    function getExpirationDate(headers) {
+        const maxAge = /max-age=(\d+)/i.exec(headers.get('cache-control') || '');
+        const expires = Date.parse(headers.get('expires') || '');
+        let duration = 7 * DAY;
+        if (maxAge) {
+            duration = parseInt(maxAge[1], 10);
+        } else if (expires) {
+            duration = Math.round(expires / 1000) - now();
+        }
+        return now() + Math.min(Math.max(duration, DAY), 30 * DAY);
+    }
+
+    function downloadIcon(url) {
+        return request(url, async (response) => {
+            const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+            if (type.startsWith('text/')) {
+                throw new Error('Not an image on: ' + url);
+            }
+            const isVector = type === 'image/svg+xml';
+            const blob = new Blob([await response.arrayBuffer()], {type: type.startsWith('image/') ? type : 'image/x-icon'});
+            return {
+                favicon: await toIcon(await readAsDataURL(blob), isVector),
+                faviconExpires: getExpirationDate(response.headers)
+            };
+        });
+    }
+
+    async function downloadFirst(urls) {
+        for (const url of urls) {
+            try {
+                return await downloadIcon(url);
+            } catch (e) {
+                // try next one
+            }
+        }
+        throw new Error('No usable icon');
+    }
+
+    function getWebsiteIcon(website) {
+        const key = website.origin;
+        if (!pending.has(key)) {
+            const promise = getCandidates(website).then(downloadFirst);
+            const forget = () => setTimeout(() => pending.delete(key), 60 * 1000);
+            promise.then(forget, forget);
+            pending.set(key, promise);
+        }
+        return pending.get(key);
+    }
+
+    /**
+     * Finds icon for given source
+     * @return {Promise} attributes to save in the source
+     */
     async function checkFavicon(source) {
-        if (typeof Promise.any !== 'function') {
-            Promise.any = (promises) => {
-                return new Promise((resolve, reject) => {
-                    let hasResolved = false;
-                    let processedPromises = 0;
-                    const rejectionReasons = [];
-                    const resolveOnce = (value) => {
-                        if (!hasResolved) {
-                            hasResolved = true;
-                            resolve(value);
-                        }
-                    };
-                    const rejectionCheck = (reason) => {
-                        rejectionReasons.push(reason);
-                        if (rejectionReasons.length >= processedPromises) {
-                            reject(rejectionReasons);
-                        }
-                    };
-                    for (const promise of promises) {
-                        processedPromises++;
-                        promise.then((result) => {
-                            resolveOnce(result);
-                        }).catch((reason) => {
-                            rejectionCheck(reason);
-                        });
-                    }
-                });
-            };
+        const website = getWebsite(source);
+        if (!website) {
+            throw new Error('Unknown website of ' + source.get('url'));
         }
-
-        return new Promise((resolve, reject) => {
-            const baseUrl = new URL(source.get('base'));
-
-            async function getFaviconAddress(baseUrl) {
-                return new Promise((resolve, reject) => {
-                    if (settings.get('faviconSource') === 'duckduckgo') {
-                        resolve('https://icons.duckduckgo.com/ip3/' + baseUrl.host + '.ico');
-                        return;
-                    }
-
-                    if (settings.get('faviconsSource') === 'google') {
-                        resolve('https://www.google.com/s2/favicons?domain=' + baseUrl.host);
-                        return;
-                    }
-
-                    let xhr = new XMLHttpRequest();
-                    xhr.ontimeout = () => {
-                        reject('timeout');
-                    };
-                    xhr.onloadend = () => {
-                        if (xhr.readyState !== XMLHttpRequest.DONE) {
-                            reject('network error');
-                            return;
-                        }
-                        if (xhr.status !== 200) {
-                            reject('Encountered non-200 response trying to parse ' + baseUrl.origin);
-                            return;
-                        }
-                        const baseDocumentContents = xhr.responseText.replace(/<body(.*?)<\/body>/gm, '');
-                        const baseDocument = new DOMParser().parseFromString(baseDocumentContents, 'text/html');
-                        const linkElements = [...baseDocument.querySelectorAll('link[rel*="icon"][href]')];
-
-                        const links = [];
-
-                        linkElements.forEach((link) => {
-                            const favicon = link.getAttribute('href');
-                            if (!favicon) {
-                                return;
-                            }
-                            if (favicon.includes('svg')) {
-                                return;
-                            }
-                            if (favicon.startsWith('http')) {
-                                links.push(favicon);
-                            }
-                            if (favicon.startsWith('//')) {
-                                links.push(baseUrl.protocol + favicon);
-                                return;
-                            }
-                            if (favicon.startsWith('data')) {
-                                links.push(favicon);
-                                return;
-                            }
-                            if (favicon.startsWith('/')) {
-                                links.push(baseUrl.origin + favicon);
-                                return;
-                            }
-
-                            links.push(baseUrl.origin + '/' + favicon);
-                        });
-
-                        links.push(baseUrl.origin + '/favicon.ico');
-
-                        resolve(links);
-                    };
-
-                    xhr.open('GET', baseUrl.origin);
-                    xhr.timeout = 1000 * 30;
-                    xhr.send();
-                });
+        if (isYouTube(website) && website.pathname !== '/' && settings.get('youtubeAvatars') === 'yes') {
+            try {
+                return await downloadIcon(await getAvatar(website));
+            } catch (e) {
+                // use icon of the website
             }
-
-            getFaviconAddress(baseUrl)
-                .then((faviconAddresses) => {
-                    const promises = faviconAddresses.map((favicon) => {
-                        return toDataURI(favicon);
-                    });
-                    Promise.any(promises)
-                        .then((dataURI) => {
-                            resolve(dataURI);
-                        }).catch((errors) => {
-                        reject(errors);
-                    });
-                })
-                .catch((error) => {
-                    reject(error);
-                });
-        });
+        }
+        return getWebsiteIcon(website);
     }
 
-
-    // /**
-    //  * Image specific data URI converter
-    //  * @class toDataURI
-    //  * @constructor
-    //  * @extends Object
-    //  */
-    function toDataURI(favicon) {
-        return new Promise((resolve, reject) => {
-            if (favicon.startsWith('data')) {
-                resolve(favicon);
-            }
-            const xhr = new window.XMLHttpRequest();
-            xhr.responseType = 'arraybuffer';
-            xhr.onerror = () => {
-                reject('[modules/toDataURI] error on: ' + favicon);
-            };
-            xhr.ontimeout = () => {
-                reject('timeout');
-            };
-            xhr.onloadend = function () {
-                if (xhr.readyState !== XMLHttpRequest.DONE) {
-                    reject('[modules/toDataURI] network error on: ' + favicon);
-                    return;
-                }
-                if (xhr.status !== 200) {
-                    reject('[modules/toDataURI] non-200 on: ' + favicon);
-                    return;
-                }
-                const type = xhr.getResponseHeader('content-type');
-                if (!~type.indexOf('image') || xhr.response.byteLength < 10) {
-                    reject('[modules/toDataURI] Not an image on: ' + favicon);
-                    return;
-                }
-                const imgData = 'data:' + type + ';base64,' + AB2B64(xhr.response);
-
-                const expiresHeader = xhr.getResponseHeader('expires');
-
-                let expires = 0;
-                if (expiresHeader) {
-                    expires = parseInt(Math.round((new Date(expiresHeader)).getTime() / 1000));
-                } else {
-                    const cacheControlHeader = xhr.getResponseHeader('cache-control');
-                    let maxAge = 60 * 60 * 24 * 7;
-                    if (cacheControlHeader && cacheControlHeader.includes('max-age=')) {
-                        const newMaxAge = parseInt(/max-age=([0-9]+).*/gi.exec(cacheControlHeader)[1]);
-                        maxAge = newMaxAge > 0 ? newMaxAge : maxAge;
-                    }
-                    expires = parseInt(Math.round((new Date()).getTime() / 1000)) + maxAge;
-                }
-
-                resolve({favicon: imgData, faviconExpires: expires});
-            };
-            xhr.open('GET', favicon);
-            xhr.timeout = 1000 * 30;
-            xhr.send();
-        });
+    /**
+     * Updates icon if the current one is expired. The current one is kept if anything goes wrong.
+     * @return {Promise}
+     */
+    async function refresh(source) {
+        if (source.get('faviconExpires') >= now()) {
+            return;
+        }
+        let changes;
+        try {
+            changes = await checkFavicon(source);
+        } catch (e) {
+            console.log(`Couldn't load icon of ${source.get('url')}`, e);
+            changes = {faviconExpires: now() + (source.get('favicon') === DEFAULT_ICON ? 6 * HOUR : DAY)};
+        }
+        // might have been removed in the meantime
+        if (sources.get(source.id) === source) {
+            source.save(changes);
+        }
     }
 
-
-    /* Custom Base64 encoder. */
-    function AB2B64(arrayBuffer) {
-        let base64 = '';
-        const encodings = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-        const bytes = new Uint8Array(arrayBuffer);
-        const byteLength = bytes.byteLength;
-        const byteRemainder = byteLength % 3;
-        const mainLength = byteLength - byteRemainder;
-
-        let a, b, c, d;
-        let chunk;
-
-        for (let i = 0; i < mainLength; i = i + 3) {
-            chunk = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-
-            a = (chunk & 16515072) >> 18; // 16515072 = (2^6 - 1) << 18
-            b = (chunk & 258048) >> 12; // 258048   = (2^6 - 1) << 12
-            c = (chunk & 4032) >> 6; // 4032     = (2^6 - 1) << 6
-            d = chunk & 63; // 63       = 2^6 - 1
-
-            base64 += encodings[a] + encodings[b] + encodings[c] + encodings[d];
-        }
-
-        if (byteRemainder === 1) {
-            chunk = bytes[mainLength];
-
-            a = (chunk & 252) >> 2; // 252 = (2^6 - 1) << 2
-            b = (chunk & 3) << 4; // 3   = 2^2 - 1
-
-            base64 += encodings[a] + encodings[b] + '==';
-        } else if (byteRemainder === 2) {
-            chunk = (bytes[mainLength] << 8) | bytes[mainLength + 1];
-
-            a = (chunk & 64512) >> 10; // 64512 = (2^6 - 1) << 10
-            b = (chunk & 1008) >> 4; // 1008  = (2^6 - 1) << 4
-            c = (chunk & 15) << 2; // 15    = 2^4 - 1
-
-            base64 += encodings[a] + encodings[b] + encodings[c] + '=';
-        }
-
-        return base64;
-    }
-
-    return {
-        image: function () {
-            return toDataURI.apply(null, arguments);
-        },
-        checkFavicon: function () {
-            return checkFavicon.apply(null, arguments);
-        }
-    };
+    return {checkFavicon, refresh};
 });

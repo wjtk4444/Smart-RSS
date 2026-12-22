@@ -107,9 +107,11 @@ define([
              * @@chainable
              */
             insertFeeds: function () {
-                while (this.el.firstChild) {
-                    this.el.removeChild(this.el.lastChild);
-                }
+                [...this.el.children].forEach((element) => {
+                    element.view.clearEvents();
+                    element.remove();
+                });
+                this.selectedItems = [];
                 this.addFolders(bg.folders);
                 if (bg.settings.get('showPinned')) {
                     this.addSpecial(specials.pinned);
@@ -188,6 +190,7 @@ define([
                     bg.sources.off('change:folderID', this.handleChangeFolder, this);
                     bg.folders.off('add', this.addFolder, this);
                     bg.sources.off('clear-events', this.handleClearEvents, this);
+                    bg.settings.off('change:showOnlyUnreadSources', this.insertFeeds, this);
                 }
             },
 
@@ -223,7 +226,7 @@ define([
                 if (folderViews.length) {
                     this.insertBefore(view, folderViews);
                 } else {
-                    const special = document.querySelector('.topSpecial:last-of-type');
+                    const special = [...document.querySelectorAll('.topSpecial')].pop();
                     if (special) {
                         special.insertAdjacentElement('afterend', view.render().el);
                     } else {
@@ -313,7 +316,7 @@ define([
                     fls[fls.length - 1].insertAdjacentElement('afterend', view.render().el);
                     return;
                 }
-                const first = document.querySelector('.topSpecial:last-of-type');
+                const first = [...document.querySelectorAll('.topSpecial')].pop();
                 if (first) {
                     // .special-first = all feeds, with more "top" specials this will have to be changed
                     first.insertAdjacentElement('afterend', view.render().el);

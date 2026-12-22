@@ -27,7 +27,9 @@ define(['backbone'], function (BB) {
             enclosure: [],
             emptyDate: false,
             trashedOn: 0,
-            parsedContent: {}
+            parsedContent: {},
+            videoId: '',
+            details: '' // JSON with additional data downloaded from the website of the article
         },
         markAsDeleted: function () {
             this.save({
@@ -41,7 +43,8 @@ define(['backbone'], function (BB) {
                 author: '',
                 title: '',
                 trashedOn: 0,
-                parsedContent: {}
+                parsedContent: {},
+                details: ''
             });
         },
         trash: function () {

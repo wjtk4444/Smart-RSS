@@ -10,10 +10,21 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
      * @extends Backbone.Model
      */
     return class Loader {
-        connected(p) {
-            this.port = p;
-            p.onDisconnect.addListener(() => {
-                this.port = null;
+        connected(port) {
+            this.ports.add(port);
+            port.onDisconnect.addListener(() => {
+                this.ports.delete(port);
+            });
+            if (this.loading) {
+                port.postMessage({key: 'maxSources', value: this.maxSources});
+                port.postMessage({key: 'loaded', value: this.loaded});
+                port.postMessage({key: 'loading', value: this.loading});
+            }
+        }
+
+        notify(key, value) {
+            this.ports.forEach((port) => {
+                port.postMessage({key: key, value: value});
             });
         }
 
@@ -33,37 +44,22 @@ define(['backbone', 'modules/RSSParser', 'modules/Animation', '../../libs/favico
 
         set loading(value) {
             this._loading = value;
-            if (this.port !== null) {
-                this.port.postMessage({
-                    key: 'loading',
-                    value: value
-                });
-            }
+            this.notify('loading', value);
         }
 
         set maxSources(value) {
             this._maxSources = value;
-            if (this.port !== null) {
-                this.port.postMessage({
-                    key: 'maxSources',
-                    value: value
-                });
-            }
+            this.notify('maxSources', value);
         }
 
         set loaded(value) {
             this._loaded = value;
-            if (this.port !== null) {
-                this.port.postMessage({
-                    key: 'loaded',
-                    value: value
-                });
-            }
+            this.notify('loaded', value);
         }
 
         constructor() {
+            this.ports = new Set();
             chrome.runtime.onConnect.addListener(this.connected.bind(this));
-            this.port = null;
             this._maxSources = 0;
             this._loaded = 0;
             this._loading = false;

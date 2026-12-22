@@ -224,7 +224,18 @@ define([
                 this.list.destroyItem(this);
             } else {
                 this.render();
+                if (this.model.hasChanged(bg.settings.get('sortBy')) || this.model.hasChanged(bg.settings.get('sortBy2'))) {
+                    this.list.repositionItem(this);
+                }
             }
+        },
+
+        /**
+         * Updates displayed date, its format depends on the current day
+         * @method renderDate
+         */
+        renderDate: function () {
+            this.el.querySelector('.item-date').textContent = this.getItemDate(this.model.get('date'));
         },
 
         /**

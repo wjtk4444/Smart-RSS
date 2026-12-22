@@ -3,6 +3,11 @@
  * @submodule models/FeedLoader
  */
 define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon) {
+    /**
+     * How long to remember that article was removed
+     */
+    const REMOVED_ITEMS_RETENTION = 365 * 24 * 60 * 60 * 1000;
+
     return class FeedLoader {
         constructor(loader) {
             this.loader = loader;
@@ -70,7 +75,11 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
             };
 
             parsedData.forEach((item) => {
-                const existingItem = items.get(item.id);
+                const existingItem = items.get(item.id) || items.get(item.linkId);
+                delete item.linkId;
+                if (existingItem) {
+                    item.id = existingItem.id;
+                }
                 if (!existingItem) {
                     if (earliestDate > item.date) {
                         return;
@@ -108,45 +117,33 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                     return;
                 }
 
-                function areDifferent(newItem, existingItem) {
-                    const existingContent = existingItem.get('content');
-                    const newContent = newItem.content;
-                    if (existingContent !== newContent) {
-                        const existingContentFragment = document.createRange().createContextualFragment(existingContent);
-                        if (!existingContentFragment) {
-                            return true;
-                        }
-                        const newContentFragment = document.createRange().createContextualFragment(newContent);
-                        if (!newContentFragment) {
-                            return true;
-                        }
-                        const existingContentText = existingContentFragment.innerText;
-                        const newContentText = newContentFragment.innerText;
-                        if (existingContentText !== newContentText) {
-                            return true;
-                        }
-                    }
-                    if (existingItem.get('title') !== newItem.title) {
-                        return true;
-                    }
-                    if (existingItem.get('author') !== newItem.author) {
-                        return true;
-                    }
-                    return false;
+                if (existingItem.get('deleted')) {
+                    return;
                 }
 
-                if (existingItem.get('deleted') === false && areDifferent(item, existingItem)) {
-                    existingItem.save({
-                        content: item.content,
-                        title: item.title,
-                        date: item.date,
-                        author: item.author,
-                        enclosure: item.enclosure,
-                        unread: true,
-                        visited: false,
-                        parsedContent: {}
-                    });
+                const titleChanged = existingItem.get('title').trim() !== item.title.trim();
+                const contentChanged = existingItem.get('content') !== item.content;
+                if (!titleChanged && !contentChanged && existingItem.get('author') === item.author) {
+                    return;
                 }
+
+                const changes = {
+                    content: item.content,
+                    title: item.title,
+                    author: item.author,
+                    enclosure: item.enclosure
+                };
+                if (contentChanged) {
+                    changes.parsedContent = {};
+                }
+                // video is still the same video after changing its title, article most likely got an update
+                if (titleChanged && !item.videoId) {
+                    changes.date = item.date;
+                    changes.unread = true;
+                    changes.visited = false;
+                    changes.details = '';
+                }
+                existingItem.save(changes);
             });
             this.model.set('lastArticle', lastArticle);
             items.sort({
@@ -164,10 +161,12 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                         sourceID: this.model.get('id'),
                         deleted: true
                     }).forEach((item) => {
-                        if (item.emptyDate) {
+                        if (fetchedIDs.includes(item.id)) {
                             return;
                         }
-                        if (fetchedIDs.includes(item.id)) {
+                        // articles may come back to the feed, e.g. when some newer video gets removed from the channel
+                        const lastSeen = Math.max(item.get('dateCreated'), item.get('date'));
+                        if (Date.now() - lastSeen < REMOVED_ITEMS_RETENTION) {
                             return;
                         }
                         item.destroy();
@@ -195,17 +194,8 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
             info.set({
                 allCountUnvisited: info.get('allCountUnvisited') + createdNo
             });
-            if (this.model.get('faviconExpires') < parseInt(Math.round((new Date())
-                .getTime() / 1000))) {
-                return Favicon.checkFavicon(this.model)
-                    // no finally available in Waterfox 56
-                    .then((response) => {
-                        this.model.save(response);
-                        return this.onFeedProcessed();
-                    }, () => {
-                        return this.onFeedProcessed();
-                    });
-            }
+            // icon is not worth waiting for, feed is already loaded
+            Favicon.refresh(this.model);
             return this.onFeedProcessed();
         }
 

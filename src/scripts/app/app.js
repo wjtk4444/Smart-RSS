@@ -201,11 +201,16 @@ define([
                 }
             }
         }));
-        if (typeof browser !== 'undefined') {
-            window.addEventListener('unload', () => {
-                bg.reloadExt();
-            });
-        }
+        // Background page outlives this window, so everything it holds for us has to be released.
+        // Do not reload the extension here: that closes the tab instead of refreshing it.
+        window.addEventListener('pagehide', () => {
+            bg.sources.trigger('clear-events', tabID);
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                location.reload();
+            }
+        });
 
         document.addEventListener('keydown', app.handleKeyDown);
 

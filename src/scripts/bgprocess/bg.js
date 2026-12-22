@@ -272,10 +272,6 @@ define(
 
         window.fetchAll = fetchAll;
         window.fetchOne = fetchOne;
-        window.reloadExt = function () {
-            chrome.runtime.reload();
-        };
-
 
         window.appStarted = new Promise((resolve) => {
             /**

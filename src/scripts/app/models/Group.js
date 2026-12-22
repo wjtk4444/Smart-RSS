@@ -28,7 +28,7 @@ define(['backbone', 'helpers/unixutc', 'helpers/getWOY', 'modules/Locale'], func
              */
             date: 0
         },
-        idAttribute: 'date'
+        idAttribute: 'title'
     });
 
     /**

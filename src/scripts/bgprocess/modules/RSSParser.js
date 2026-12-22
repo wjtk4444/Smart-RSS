@@ -171,10 +171,26 @@ define(['../../libs/he'], function (he) {
             return '&nbsp;';
         }
 
-        getGuid() {
+        /**
+         * Id based on address only, may change for the same video (/shorts/ID, /watch?v=ID)
+         */
+        getLinkId() {
             const node = this.currentNode;
             let guid = node.querySelector('guid');
             return (guid ? guid.textContent : this.getLink() || '').trim() + this.source.get('id');
+        }
+
+        getVideoId() {
+            const videoId = this.currentNode.getElementsByTagNameNS('http://www.youtube.com/xml/schemas/2015', 'videoId')[0];
+            return videoId ? videoId.textContent.trim() : '';
+        }
+
+        getGuid() {
+            const videoId = this.getVideoId();
+            if (videoId) {
+                return 'https://www.youtube.com/watch?v=' + videoId + this.source.get('id');
+            }
+            return this.getLinkId();
         }
 
         getEnclosure(enclosureNode, title) {
@@ -311,6 +327,8 @@ define(['../../libs/he'], function (he) {
                 this.currentNode = node;
                 items.push({
                     id: this.getGuid(),
+                    linkId: this.getLinkId(),
+                    videoId: this.getVideoId(),
                     title: he.decode(this.getArticleTitle()),
                     url: this.getLink(),
                     date: this.getDate(),

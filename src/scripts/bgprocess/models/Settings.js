@@ -196,11 +196,28 @@ define(['backbone', 'preps/indexeddb'], function (BB) {
             showOnlyUnreadSources: 'no',
             displayFaviconInsteadOfPin: '0',
             faviconSource: 'internal',
+            youtubeAvatars: 'yes',
+            theme: '', // auto, light, dark; empty = not chosen yet, depends on invertColors
+            fetchDetails: 'yes',
             queries: [],
             invertColors: 'no',
             defaultView: 'feed',
             cacheParsedArticles: 'false',
             defaultToUnreadOnly: 'false'
+        },
+        /**
+         * Options page passes its own objects (hotkeys, queries), these become inaccessible when it's closed
+         * @method set
+         */
+        set: function (key, value, options) {
+            const isMap = key !== null && typeof key === 'object';
+            const attributes = isMap ? Object.assign({}, key) : {[key]: value};
+            Object.keys(attributes).forEach((name) => {
+                if (attributes[name] !== null && typeof attributes[name] === 'object') {
+                    attributes[name] = JSON.parse(JSON.stringify(attributes[name]));
+                }
+            });
+            return BB.Model.prototype.set.call(this, attributes, isMap ? value : options);
         },
         /**
          * @property localStorage

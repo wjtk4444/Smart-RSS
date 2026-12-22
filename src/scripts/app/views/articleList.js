@@ -136,6 +136,10 @@ define([
              * @method initialize
              */
             initialize: function () {
+                this.views = [];
+                this.currentDay = new Date().toDateString();
+                setInterval(() => this.handleDayChange(), 30000);
+
                 if (typeof browser !== 'undefined') {
                     this.prefetcher = document.createElement('link');
                     this.prefetcher.rel = 'preload';
@@ -334,41 +338,149 @@ define([
                     return false;
                 }
 
-                let after = null;
-                [
-                    ...document
-                        .querySelectorAll('#article-list .articles-list-item, #article-list .date-group')
-                ]
-                    .some((itemEl) => {
-                        if (bg.items.comparator(itemEl.view.model, item) === 1) {
-                            after = itemEl;
-                            return true;
-                        }
-                    });
-
+                // items arriving from a feed update don't know if the list shows more than one source
+                item.multiple = !!(this.currentData.multiple || item.multiple);
                 const view = new ItemView({model: item}, this);
+                view.render();
+                this.views.push(view);
 
-                if (!after) {
-                    view.render();
-                    this.views.push(view);
+                const isLast = this.placeItem(view);
+                if (isLast && !this.selectedItems.length && bg.settings.get('selectFirstArticle')) {
+                    this.select(view);
+                }
+            },
+
+            /**
+             * Tests if list is divided into date groups
+             * @method hasDateGroups
+             * @return Boolean
+             */
+            hasDateGroups: function () {
+                return !bg.settings.get('disableDateGroups') && bg.settings.get('sortBy') === 'date';
+            },
+
+            /**
+             * Finds the first article that should be displayed after given item
+             * @method findFollowingElement
+             * @param item {Item} bg.Item
+             * @return {HTMLElement|null} null if item belongs to the end of the list
+             */
+            findFollowingElement: function (item) {
+                const isAfter = (element) => bg.items.comparator(element.view.model, item) === 1;
+
+                // items are usually added in order, so avoid going through the whole list
+                const last = this.el.lastElementChild;
+                if (!last || (last.view instanceof ItemView && !isAfter(last))) {
+                    return null;
+                }
+                return [...this.el.querySelectorAll('.articles-list-item')].find(isAfter) || null;
+            },
+
+            /**
+             * Puts article (and its date group, if needed) in the right place of the list
+             * @method placeItem
+             * @param view {views/ItemView}
+             * @return Boolean true if article was added at the end of the list
+             */
+            placeItem: function (view) {
+                const following = this.findFollowingElement(view.model);
+                const group = this.hasDateGroups() ? Group.getGroup(view.model.get('date')) : null;
+
+                if (!following) {
                     this.el.insertAdjacentElement('beforeend', view.el);
-                    if (!this.selectedItems.length && bg.settings.get('selectFirstArticle')) {
-                        this.select(view);
-                    }
                 } else {
-                    // is this block even executed?
-                    after.insertAdjacentElement('afterend', view.render().el);
-                    const indexElement = after.view instanceof ItemView ? after : after.nextElementSibling;
-                    const index = indexElement ? this.views.indexOf(indexElement.view) : -1;
-                    this.views.splice(index, 0, view);
+                    let before = following;
+                    const heading = following.previousElementSibling;
+                    if (heading && heading.view instanceof GroupView && (!group || heading.view.model.get('title') !== group.title)) {
+                        // heading belongs to the following article only
+                        before = heading;
+                    }
+                    before.insertAdjacentElement('beforebegin', view.el);
                 }
 
-                if (!bg.settings.get('disableDateGroups') && bg.settings.get('sortBy') === 'date') {
-                    const group = Group.getGroup(item.get('date'));
-                    if (!groups.findWhere({title: group.title})) {
-                        groups.add(new Group(group), {before: view.el});
+                if (group) {
+                    this.ensureGroup(view.el, group);
+                }
+                return !following;
+            },
+
+            /**
+             * Adds heading before the article if the article is the first one in its date group
+             * @method ensureGroup
+             * @param element {HTMLElement} article element
+             * @param group {Object} data from Group.getGroup
+             */
+            ensureGroup: function (element, group) {
+                const previous = element.previousElementSibling;
+                if (previous) {
+                    const previousTitle = previous.view instanceof GroupView
+                        ? previous.view.model.get('title')
+                        : Group.getGroup(previous.view.model.get('date')).title;
+                    if (previousTitle === group.title) {
+                        return;
                     }
                 }
+                groups.add(new Group(group), {before: element});
+            },
+
+            /**
+             * Removes heading if given article is the only one below it
+             * @method removeOrphanedGroup
+             * @param element {HTMLElement} article element that is going to be removed or moved
+             */
+            removeOrphanedGroup: function (element) {
+                const previous = element.previousElementSibling;
+                const next = element.nextElementSibling;
+                if (previous && previous.classList.contains('date-group') && (!next || next.classList.contains('date-group'))) {
+                    groups.remove(previous.view.model);
+                }
+            },
+
+            /**
+             * Moves article to the right place after the value the list is sorted by was changed
+             * @method repositionItem
+             * @param view {views/ItemView}
+             */
+            repositionItem: function (view) {
+                if (view.el.parentNode !== this.el) {
+                    return;
+                }
+                const hadFocus = document.activeElement === view.el;
+                this.removeOrphanedGroup(view.el);
+                this.el.removeChild(view.el);
+                this.placeItem(view);
+                if (hadFocus) {
+                    view.el.focus();
+                }
+            },
+
+            /**
+             * Creates date groups again when day changes, otherwise "today" would contain articles from yesterday
+             * @method handleDayChange
+             */
+            handleDayChange: function () {
+                const day = new Date().toDateString();
+                if (day === this.currentDay) {
+                    return;
+                }
+                this.currentDay = day;
+                // Group.getGroup remembers current day for 10 seconds
+                setTimeout(() => this.rebuildGroups(), 11000);
+            },
+
+            /**
+             * @method rebuildGroups
+             */
+            rebuildGroups: function () {
+                groups.reset();
+                const elements = [...this.el.querySelectorAll('.articles-list-item')];
+                elements.forEach((element) => {
+                    element.view.renderDate();
+                    if (this.hasDateGroups()) {
+                        this.ensureGroup(element, Group.getGroup(element.view.model.get('date')));
+                    }
+                });
+                this.handleSearch();
             },
 
             /**
@@ -397,6 +509,8 @@ define([
                  * Select removal
                  */
                 this.selectedItems = [];
+                this.views.forEach((view) => view.clearEvents());
+                this.views = [];
                 while (this.el.firstChild) {
                     this.el.removeChild(this.el.firstChild);
                 }
@@ -620,15 +734,7 @@ define([
              * @param view {views/ItemView} Destroyed article view
              */
             destroyItemFrame: function (view) {
-                // START: REMOVE DATE GROUP
-                const prev = view.el.previousElementSibling;
-                const next = view.el.nextElementSibling;
-                if (prev && prev.classList.contains('date-group')) {
-                    if (!next || next.classList.contains('date-group')) {
-                        groups.remove(prev.view.model);
-                    }
-                }
-                // END: REMOVE DATE GROUP
+                this.removeOrphanedGroup(view.el);
 
                 view.clearEvents();
                 view.remove();
