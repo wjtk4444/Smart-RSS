@@ -37,19 +37,21 @@ define([
              */
             list: null,
             events: {
-                'dblclick': 'handleDoubleClick',
-                /*'mouseup': 'handleMouseUp',
-                'click': 'handleClick',*/
+                'click': 'handleClick',
                 'click .folder-arrow': 'handleClickArrow'
             },
 
             /**
-             * Opens/closes folder by calling handleClickArrow method
-             * @method handleDoubleClick
-             * @triggered on double click on the folder
+             * Opens/closes folder, unless the click only changes selection
+             * @method handleClick
+             * @triggered on click on the folder
              * @param event {MouseEvent}
              */
-            handleDoubleClick: function (event) {
+            handleClick: function (event) {
+                const isDoubleClick = event.detail % 2 === 0 && event.detail > 0;
+                if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey || isDoubleClick) {
+                    return;
+                }
                 this.handleClickArrow(event);
             },
 
@@ -180,15 +182,12 @@ define([
                 } else {
                     this.el.classList.remove('opened');
                 }
-                while (this.el.firstChild) {
-                    this.el.removeChild(this.el.firstChild);
+                // replacing elements during a click would cancel it
+                if (!this.el.firstChild) {
+                    this.el.appendChild(document.createRange().createContextualFragment(this.template));
                 }
-
-                const fragment = document.createRange().createContextualFragment(this.template);
-                fragment.querySelector('.source-title').textContent = data.title;
-                fragment.querySelector('.source-counter').textContent = data.count;
-                this.el.appendChild(fragment);
-
+                this.el.querySelector('.source-title').textContent = data.title;
+                this.el.querySelector('.source-counter').textContent = data.count;
 
                 this.setTitle(this.model.get('count'), this.model.get('countAll'));
 
