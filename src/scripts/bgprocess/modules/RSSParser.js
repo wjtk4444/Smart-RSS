@@ -311,7 +311,7 @@ define(['../../libs/he', 'sites/index'], function (he, sites) {
                 this.currentNode = node;
                 const sourceID = this.source.get('id');
                 const guid = this.getGuid();
-                const {site, key, oldKeys = [], data: siteData} = sites.parse(node) || {};
+                const {site, key, oldKeys = [], data: siteData, content} = sites.parse(node) || {};
                 items.push({
                     id: key ? key + sourceID : guid,
                     oldIds: [guid, ...oldKeys.map((oldKey) => oldKey + sourceID)],
@@ -321,7 +321,7 @@ define(['../../libs/he', 'sites/index'], function (he, sites) {
                     url: this.getLink(),
                     date: this.getDate(),
                     author: he.decode(this.getAuthor()),
-                    content: this.getArticleContent(),
+                    content: content === undefined ? this.getArticleContent() : content,
                     sourceID: sourceID,
                     enclosure: this.getEnclosures(),
                     dateCreated: Date.now(),

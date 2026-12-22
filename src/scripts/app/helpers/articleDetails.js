@@ -45,6 +45,14 @@ define(function () {
         return null;
     }
 
+    async function getJSON(url, signal) {
+        const response = await fetch(url, {signal: signal, credentials: 'omit', referrerPolicy: 'no-referrer'});
+        if (!response.ok) {
+            throw new Error(`${response.status} on ${url}`);
+        }
+        return response.json();
+    }
+
     async function getArticleDetails(url, signal) {
         const page = await getPage(url, signal);
         const pageDocument = new DOMParser().parseFromString(page.text, 'text/html');
@@ -94,8 +102,8 @@ define(function () {
                 return null;
             }
             try {
-                const details = await (site ? site.download(url, {getPage, readObject}, signal) : getArticleDetails(url, signal));
-                if (!model.get('deleted') && (!site || !site.isComplete || site.isComplete(details))) {
+                const details = await (site ? site.download(url, {getPage, getJSON, getArticleDetails, readObject}, signal, JSON.parse(model.get('siteData') || '{}')) : getArticleDetails(url, signal));
+                if (details && !model.get('deleted') && (!site || !site.isComplete || site.isComplete(details))) {
                     // string, because objects created here disappear with this window
                     model.save('details', JSON.stringify(details));
                 }

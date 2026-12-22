@@ -202,9 +202,27 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
             info.set({
                 allCountUnvisited: info.get('allCountUnvisited') + createdNo
             });
+            this.improveTitle(this.model);
             // icon is not worth waiting for, feed is already loaded
             Favicon.refresh(this.model);
             return this.onFeedProcessed();
+        }
+
+        async improveTitle(source) {
+            const title = source.get('title');
+            for (const site of sites.all) {
+                try {
+                    const betterTitle = site.getFeedTitle && await site.getFeedTitle(source.get('url'), title);
+                    // might have been renamed or removed in the meantime
+                    if (betterTitle && source.get('title') === title && window.sources.get(source.id) === source) {
+                        source.save('title', betterTitle);
+                        // title of the feed is used for articles without author
+                        items.where({sourceID: source.id, author: title}).forEach((item) => item.save('author', betterTitle));
+                    }
+                } catch (e) {
+                    console.log(`Couldn't get title of ${source.get('url')}`, e);
+                }
+            }
         }
 
         onTimeout() {

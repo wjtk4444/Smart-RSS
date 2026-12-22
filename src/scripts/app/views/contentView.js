@@ -47,7 +47,12 @@ define([
         const siteTools = {
             Locale: Locale,
             formatNumber: (number) => new Intl.NumberFormat(bg.settings.get('lang')).format(number),
-            formatCount: (count) => new Intl.NumberFormat(bg.settings.get('lang'), {notation: 'compact', maximumFractionDigits: 1}).format(count)
+            formatCount: (count) => new Intl.NumberFormat(bg.settings.get('lang'), {notation: 'compact', maximumFractionDigits: 1}).format(count),
+            formatSize: (size) => {
+                const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+                const index = size ? Math.min(Math.floor(Math.log2(size) / 10), units.length - 1) : 0;
+                return new Intl.NumberFormat(bg.settings.get('lang'), {maximumFractionDigits: 1}).format(size / 1024 ** index) + ' ' + units[index];
+            }
         };
 
         /**
@@ -227,8 +232,11 @@ define([
 
                     const site = sites.find(model);
                     const savedDetails = articleDetails.getSaved(model);
-                    const page = site && this.getPage(site, model, savedDetails);
-                    const content = site || this.view === 'feed' ? model.get('content') : await this.getParsedContent(model, controller.signal);
+                    const isParsed = this.view !== 'feed' && (!site || !!(site.hasArticle && site.hasArticle(model.get('url'))));
+                    const content = isParsed ? await this.getParsedContent(model, controller.signal) : model.get('content');
+                    // the same content is returned when website is not available
+                    const article = isParsed && content !== model.get('content') ? content : '';
+                    const page = site && this.getPage(site, model, savedDetails, article);
 
                     await app.content.sandbox.ready;
                     if (controller.signal.aborted) {
@@ -255,7 +263,7 @@ define([
                             return;
                         }
                         if (site) {
-                            this.updatePage(page, this.getPage(site, model, details));
+                            this.updatePage(page, this.getPage(site, model, details, article));
                         } else {
                             this.renderDetails(details);
                         }
@@ -271,16 +279,27 @@ define([
              * @param site {Object}
              * @param model {Item}
              * @param details {Object|null}
+             * @param article {String} HTML extracted from the website, if requested
              * @return {Object}
              */
-            getPage: function (site, model, details) {
+            getPage: function (site, model, details, article) {
                 const content = model.get('content');
-                return Object.assign({stats: [], facts: [], text: '', links: []}, site.render({
+                const enclosures = [].concat(model.get('enclosure') || []).filter((enclosure) => enclosure.url);
+                const page = Object.assign({stats: [], facts: [], text: '', html: '', files: [], links: []}, site.render({
                     url: model.get('url'),
                     content: content === '&nbsp;' ? '' : content,
                     data: JSON.parse(model.get('siteData') || '{}'),
-                    details: details
+                    details: details,
+                    enclosures: enclosures
                 }, siteTools));
+                page.base = model.get('url');
+                if (article) {
+                    page.text = '';
+                    page.html = article;
+                } else if (site.cleanContent) {
+                    page.clean = (root) => site.cleanContent(root, {enclosures: enclosures});
+                }
+                return page;
             },
 
             /**
@@ -413,21 +432,26 @@ define([
 
                 frameDocument.querySelector('#smart-rss-content').replaceChildren(page ? this.createPageContent(page) : articleContent.fromHTML(content, url));
 
-                const links = page ? page.links : [{
-                    text: Locale.FULL_ARTICLE,
-                    url: url,
-                    address: articleContent.shortenUrl(url).split('/')[0]
-                }];
-                frameDocument.querySelector('#smart-rss-content-footer').replaceChildren(...links.filter((link) => link.url).map((data) => {
+                this.renderLinks(page ? page.links : [{text: Locale.FULL_ARTICLE, url: url, showHost: true}]);
+            },
+
+            /**
+             * Displays buttons below the content
+             * @method renderLinks
+             * @param links {Array} list of {text, url, showHost}
+             */
+            renderLinks: function (links) {
+                const footer = app.content.sandbox.el.contentDocument.querySelector('#smart-rss-content-footer');
+                footer.replaceChildren(...links.filter((link) => link.url).map((data) => {
                     const link = document.createElement('a');
                     link.className = 'smart-rss-link';
                     link.rel = 'noopener';
                     link.href = data.url;
                     link.title = data.url;
                     link.textContent = data.text;
-                    if (data.address) {
+                    if (data.showHost) {
                         const address = document.createElement('span');
-                        address.textContent = data.address;
+                        address.textContent = articleContent.shortenUrl(data.url).split('/')[0];
                         link.appendChild(address);
                     }
                     return link;
@@ -448,6 +472,11 @@ define([
                 }
                 if (page.text) {
                     fragment.append(articleContent.fromText(page.text, page.textLinks));
+                } else if (page.html) {
+                    fragment.append(articleContent.fromHTML(page.html, page.base, page.clean));
+                }
+                if (page.files.length) {
+                    fragment.append(articleContent.fromFiles(page.files));
                 }
                 return fragment;
             },
@@ -460,12 +489,21 @@ define([
              */
             updatePage: function (previous, page) {
                 this.el.querySelector('.stats').textContent = page.stats.filter(Boolean).join(' · ');
+                const differs = (...names) => names.some((name) => JSON.stringify(page[name]) !== JSON.stringify(previous[name]));
+
                 const badge = this.el.querySelector('.video-duration');
-                if (badge) {
-                    badge.textContent = page.media && page.media.badge || '';
+                if (badge && page.media && page.media.image === previous.media.image) {
+                    // don't load the picture again
+                    badge.textContent = page.media.badge || '';
+                } else if (differs('media')) {
+                    const title = this.el.querySelector('h1').textContent;
+                    this.el.querySelector('#enclosures').replaceChildren(...(page.media ? [this.createMedia(page.media, title)] : []));
                 }
-                if (page.text !== previous.text || String(page.facts) !== String(previous.facts)) {
+                if (differs('facts', 'text', 'html', 'files')) {
                     app.content.sandbox.el.contentDocument.querySelector('#smart-rss-content').replaceChildren(this.createPageContent(page));
+                }
+                if (differs('links')) {
+                    this.renderLinks(page.links);
                 }
             },
 

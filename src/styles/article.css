@@ -232,3 +232,34 @@ hr {
 .facts dd {
   margin: 0;
 }
+
+.files {
+  margin: 1.5rem 0 0;
+  padding: 0.25rem 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.files li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.files a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:root #smart-rss-content .files span {
+  flex: none;
+  color: var(--text-muted) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-link {
+  display: block;
+  margin: 1rem 0;
+}

@@ -126,12 +126,16 @@ define(['sites/index'], function (sites) {
         /**
          * @param html {String} content of the article
          * @param base {String} address of the article
+         * @param clean {Function} additional changes of the content
          * @return {DocumentFragment}
          */
-        fromHTML: function (html, base) {
+        fromHTML: function (html, base, clean) {
             // nothing gets loaded nor executed in this document
             const root = new DOMParser().parseFromString(html, 'text/html').body;
             [...root.querySelectorAll(FORBIDDEN)].forEach((element) => element.remove());
+            if (clean) {
+                clean(root);
+            }
             resolveUrls(root, base);
             [...root.querySelectorAll('img')].forEach((image) => {
                 // tracking pixels
@@ -169,6 +173,23 @@ define(['sites/index'], function (sites) {
             element.className = 'plain-text';
             element.append(linkifyText(text.replace(/\r\n?/g, '\n').trim(), textLinks));
             return element;
+        },
+
+        /**
+         * @param files {Array} list of {name, url, info}
+         * @return {Element}
+         */
+        fromFiles: function (files) {
+            const list = document.createElement('ul');
+            list.className = 'files';
+            files.forEach((file) => {
+                const item = document.createElement('li');
+                const info = document.createElement('span');
+                info.textContent = file.info;
+                item.append(createLink(file.url, file.name), info);
+                list.append(item);
+            });
+            return list;
         },
 
         /**

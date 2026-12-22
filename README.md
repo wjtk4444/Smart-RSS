@@ -8,6 +8,9 @@ Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LIC
 - new look, with proper light and dark themes instead of inverted colors
 - YouTube: thumbnail (opens the video on YouTube), length, views and full description, with links, timestamps and hashtags
 - Nyaa: size, category, seeders, leechers and downloads
+- Steam: news with a picture, feeds named after games
+- GitHub: files of releases with their sizes, avatars of owners as icons
+- Hacker News: points, number of comments, link to the discussion, picture and summary of the article
 - images and summaries downloaded from websites when the feed doesn't provide them
 - new articles are always inserted in the right place of the list
 - refreshing the reader doesn't close its tab
