@@ -328,7 +328,18 @@ define([
                 const fragment = toFragment(contentViewTemplate);
                 const title = stripTags(model.get('title')).trim() || '<no title>';
 
-                fragment.querySelector('h1').textContent = title;
+                const h1 = fragment.querySelector('h1');
+                if (model.get('url')) {
+                    const link = document.createElement('a');
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.href = model.get('url');
+                    link.title = link.href;
+                    link.textContent = title;
+                    h1.append(link);
+                } else {
+                    h1.textContent = title;
+                }
 
                 fragment.querySelector('.author').textContent = model.get('author');
                 fragment.querySelector('.date').textContent = formatDateTime(model.get('date'), true);

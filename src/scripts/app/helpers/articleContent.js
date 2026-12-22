@@ -71,7 +71,7 @@ define(['sites/index'], function (sites) {
             let rest = '';
             if (address) {
                 const [href, punctuation] = splitUrl(address);
-                link = createLink(href, shortenUrl(href));
+                link = createLink(href, href);
                 rest = punctuation;
             } else if (timestamp && getTimestampUrl) {
                 link = createLink(getTimestampUrl(toSeconds(timestamp)), timestamp, 'timestamp');
