@@ -37,22 +37,40 @@ define([
              */
             list: null,
             events: {
+                'mousedown': 'handleMouseDown',
                 'click': 'handleClick',
                 'click .folder-arrow': 'handleClickArrow'
             },
 
             /**
-             * Opens/closes folder, unless the click only changes selection
+             * Remembers if articles of this folder were displayed before the click, as the list is about to select it
+             * @method handleMouseDown
+             * @triggered on mouse down on the folder, before the handler of the list
+             */
+            handleMouseDown: function () {
+                this.wasDisplayed = this.list.selectedItems.length === 1 && this.list.selectedItems[0] === this;
+            },
+
+            /**
+             * Opens closed folder. Closes opened one, but only if its articles are already displayed
              * @method handleClick
              * @triggered on click on the folder
              * @param event {MouseEvent}
              */
             handleClick: function (event) {
-                const isDoubleClick = event.detail % 2 === 0 && event.detail > 0;
-                if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey || isDoubleClick) {
+                if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.metaKey) {
                     return;
                 }
-                this.handleClickArrow(event);
+                const isDoubleClick = event.detail > 0 && event.detail % 2 === 0;
+                if (isDoubleClick && this.toggledByClick) {
+                    // double click changes the state only once
+                    this.toggledByClick = false;
+                    return;
+                }
+                this.toggledByClick = !this.model.get('opened') || this.wasDisplayed;
+                if (this.toggledByClick) {
+                    this.handleClickArrow(event);
+                }
             },
 
             /**
