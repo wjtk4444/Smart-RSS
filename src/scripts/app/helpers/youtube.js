@@ -28,7 +28,6 @@ define(function () {
             return id && ID.test(id) ? id : null;
         },
         getWatchUrl: (id) => `https://www.youtube.com/watch?v=${id}`,
-        getEmbedUrl: (id) => `https://www.youtube-nocookie.com/embed/${id}`,
         getPosterUrl: (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
     };
 });

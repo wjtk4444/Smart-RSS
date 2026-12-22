@@ -144,8 +144,12 @@ define(['helpers/youtube'], function (youtube) {
             [...root.querySelectorAll('iframe')].forEach((frame) => {
                 const videoId = youtube.getVideoId(frame.src);
                 if (videoId) {
-                    frame.src = youtube.getEmbedUrl(videoId);
-                    frame.setAttribute('allowfullscreen', 'allowfullscreen');
+                    const link = createLink(youtube.getWatchUrl(videoId), '', 'video-link');
+                    const image = document.createElement('img');
+                    image.src = youtube.getPosterUrl(videoId);
+                    image.alt = 'YouTube';
+                    link.append(image);
+                    frame.replaceWith(link);
                 }
             });
             linkify(root);

@@ -214,21 +214,6 @@ define(
         window.openRSS = openRSS;
 
         /**
-         * YouTube refuses to play videos on pages that don't introduce themselves, extension pages have no referrer
-         */
-        chrome.webRequest.onBeforeSendHeaders.addListener((details) => {
-            if (!(details.documentUrl || details.originUrl || '').startsWith(chrome.runtime.getURL(''))) {
-                return {};
-            }
-            const requestHeaders = details.requestHeaders.filter((header) => header.name.toLowerCase() !== 'referer');
-            requestHeaders.push({name: 'Referer', value: 'https://smart-rss-columns.extension/'});
-            return {requestHeaders: requestHeaders};
-        }, {
-            urls: ['https://www.youtube-nocookie.com/embed/*'],
-            types: ['sub_frame']
-        }, ['blocking', 'requestHeaders']);
-
-        /**
          * Update animations
          */
         Animation.start();

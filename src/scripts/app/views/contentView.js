@@ -337,30 +337,22 @@ define([
             },
 
             /**
-             * Creates cover that gets replaced with the player when clicked
+             * Creates thumbnail that opens the video on YouTube
              * @method createVideo
              */
             createVideo: function (videoId, title) {
-                const cover = document.createElement('button');
-                cover.type = 'button';
+                const cover = document.createElement('a');
                 cover.className = 'video';
-                cover.title = Locale.PLAY;
-                cover.setAttribute('aria-label', Locale.PLAY + ': ' + title);
+                cover.target = '_blank';
+                cover.rel = 'noopener';
+                cover.href = youtube.getWatchUrl(videoId);
+                cover.title = Locale.OPEN_ON_YOUTUBE;
+                cover.setAttribute('aria-label', Locale.OPEN_ON_YOUTUBE + ': ' + title);
                 cover.style.backgroundImage = `url("${youtube.getPosterUrl(videoId)}")`;
 
                 const duration = document.createElement('span');
                 duration.className = 'video-duration';
                 cover.appendChild(duration);
-
-                cover.addEventListener('click', () => {
-                    const player = document.createElement('iframe');
-                    player.className = 'video';
-                    player.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
-                    player.allowFullscreen = true;
-                    player.src = youtube.getEmbedUrl(videoId) + '?autoplay=1';
-                    cover.replaceWith(player);
-                    player.focus();
-                });
                 return cover;
             },
 

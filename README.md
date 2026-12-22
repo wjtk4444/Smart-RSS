@@ -6,7 +6,7 @@ Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LIC
 ## Differences from Smart RSS 2.23.2
 
 - new look, with proper light and dark themes instead of inverted colors
-- YouTube: thumbnail, length, views and full description, with links, timestamps and hashtags
+- YouTube: thumbnail (opens the video on YouTube), length, views and full description, with links, timestamps and hashtags
 - images and summaries downloaded from websites when the feed doesn't provide them
 - new articles are always inserted in the right place of the list
 - refreshing the reader doesn't close its tab

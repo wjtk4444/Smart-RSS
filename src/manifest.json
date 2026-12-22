@@ -2,7 +2,7 @@
   "name": "Smart RSS Columns",
   "description": "RSS reader with three-column layout. Fork of Smart RSS by zakius.",
   "manifest_version": 2,
-  "version": "3.0.0",
+  "version": "3.0.1",
   "background": {
     "page": "index.html"
   },
@@ -11,9 +11,7 @@
     "alarms",
     "tabs",
     "contextMenus",
-    "<all_urls>",
-    "webRequest",
-    "webRequestBlocking"
+    "<all_urls>"
   ],
   "content_security_policy": "default-src * 'self' data: 'unsafe-inline'; script-src 'self'; style-src * 'self' data: 'unsafe-inline'; img-src * 'self' data:; object-src 'self'",
   "browser_action": {

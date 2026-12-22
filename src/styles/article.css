@@ -156,6 +156,13 @@ hr {
   font-variant-numeric: tabular-nums;
 }
 
+.video-link img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
 .article-image {
   display: block;
   width: 100%;

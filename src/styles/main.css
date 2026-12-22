@@ -776,47 +776,17 @@ header .pin-button.pinned {
   position: relative;
   display: block;
   width: 100%;
-  padding: 0;
-  border: none;
   border-radius: 10px;
   aspect-ratio: 16 / 9;
   background: #000 center / cover;
   overflow: hidden;
 }
 
-button.video {
-  cursor: pointer;
+.video:hover {
+  filter: brightness(1.08);
 }
 
-button.video::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  background: #000000b3;
-  transition: background 0.12s;
-}
-
-button.video::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 1.3rem;
-  height: 1.5rem;
-  translate: 0.15rem 0;
-  background: #fff;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-button.video:hover::before {
-  background: #f03;
-}
-
-button.video:focus-visible {
+.video:focus-visible {
   outline-offset: 2px;
 }
 

@@ -112,7 +112,6 @@ define({
     SORTING: 'Sorting',
     SECONDARY_SORTING: 'Secondary sorting',
 
-    PLAY: 'Play',
     OPEN_ON_YOUTUBE: 'Open on YouTube',
     VIEWS: 'views',
     LIKES: 'likes',

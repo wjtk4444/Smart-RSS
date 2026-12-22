@@ -112,7 +112,6 @@ define({
     SORTING: 'Sortowanie',
     SECONDARY_SORTING: 'Sortowanie drugorzędne',
 
-    PLAY: 'Odtwórz',
     OPEN_ON_YOUTUBE: 'Otwórz na YouTube',
     VIEWS: 'wyświetleń',
     LIKES: 'polubień',
