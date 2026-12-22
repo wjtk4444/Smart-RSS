@@ -1,140 +1,148 @@
+* {
+  box-sizing: border-box;
+}
+
 html, body {
-  background-color: rgb(237, 237, 237);
-  font: menu;
-  height: 100%;
   margin: 0;
-  padding: 0;
-}
-
-body {
-  padding-left: calc(100vw - 100%);
-}
-
-span.selectLabel {
-  display: inline-block;
-  min-width: 200px;
-  max-width: 200px;
+  background: var(--bg-content);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.9375rem;
 }
 
 article {
-  bottom: 0;
-  left: 0;
+  max-width: 52rem;
   margin: 0 auto;
-  min-width: 700px;
-  max-width: 1000px;
-  right: 0;
-  top: 0;
-  background: white;
-  border-left: 1px solid rgba(0, 0, 0, 0.25);
-  border-right: 1px solid rgba(0, 0, 0, 0.25);
-  box-sizing: border-box;
-  min-height: 100%;
-  padding: 30px;
+  padding: 2rem 1.5rem 4rem;
 }
 
+#logo {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+#logo h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
 
 #logo-icon {
-  display: block;
-  width: 52px;
+  width: 48px;
   height: 48px;
-  background-repeat: no-repeat;
-  background-image: url('../images/48-inverted-round.png');
+  background: url('../images/48-inverted-round.png') no-repeat;
 }
-
 
 a {
-  color: rgb(17, 85, 204);
-}
-
-
-.section-header {
-  color: rgb(95, 95, 95);
-  font-size: 1.17rem;
-  font-weight: normal;
-  line-height: 2rem;
-  margin: 20px 0 12px 0;
-}
-
-section div {
-  margin: 5px 20px;
-}
-
-.sub-navigation-option {
-  margin-left: 25px;
+  color: var(--link);
 }
 
 .hidden {
   display: none !important;
 }
 
-.checkbox span, input[type=button], input[type=checkbox] {
+article > details {
+  border-top: 1px solid var(--line);
+}
+
+article > details > summary {
+  padding: 0.9rem 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.valspan {
-  vertical-align: middle;
-  font-size: 0.8rem;
-  color: #666;
+article > details > summary:hover {
+  color: var(--accent);
 }
 
-
-.valspan input[type=range] {
-  padding: 0;
-  margin: 0;
-  vertical-align: middle;
+article > details[open] {
+  padding-bottom: 1.25rem;
 }
 
-select {
+h2.section-header, h3 {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  padding: 0.2rem 0.25rem;
+}
+
+.selectLabel {
+  flex: 0 0 20rem;
+  color: var(--text-secondary);
+}
+
+input, select, textarea, button {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--accent);
+}
+
+select,
+textarea,
+button,
+input:not([type=checkbox], [type=range], [type=image], [type=file]) {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+textarea {
+  font-family: monospace;
+  font-size: 0.8125rem;
+}
+
+button {
   cursor: pointer;
-  min-width: 110px;
+}
+
+button:hover {
+  background: var(--bg-active);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input[type=image] {
+  border-radius: var(--radius);
 }
 
 input[type=number] {
-  min-width: 110px;
-  box-sizing: border-box;
-  padding: 1px 3px;
+  width: 6rem;
 }
 
-button {
-  padding: 2px 12px;
+.valspan input {
+  vertical-align: middle;
 }
 
-input[type=checkbox] {
-  vertical-align: sub;
+.ff-warning {
+  margin: 0.5rem 0.25rem;
+  color: var(--accent);
 }
 
-
-/* --- */
-
-label {
-  margin: 5px 20px;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min-content;
+#hotkeys input {
+  width: 10rem;
 }
 
-div[class$="warning"] {
-  color: red;
-  margin: 15px 20px 20px 20px;
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
 }
 
-#reset-style {
-  position: absolute;
-  align-self: end;
-}
-
-#version {
-  margin: 10px 20px;
-}
-
-#hotkeys > label > input {
-  width: 200px;
-}
-
-#hotkeys > label > input:first-child {
-  width: 150px;
-}
-
-button {
-  width: 150px;
+footer p {
+  margin: 0.25rem 0;
 }

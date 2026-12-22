@@ -4,7 +4,7 @@ define(['backbone'], function (BB) {
         className: 'button',
         initialize: function () {
             const action = app.actions.get(this.model.get('actionName'));
-            this.el.style.background = 'url("/images/' + action.get('icon') + '") no-repeat center center';
+            this.el.style.setProperty('--icon', `url("/images/icons/${action.get('icon')}.svg")`);
 
             this.el.dataset.action = this.model.get('actionName');
             this.el.title = action.get('title');

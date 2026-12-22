@@ -41,7 +41,7 @@ define(function (require) {
              * @type String
              * @default unknown.png
              */
-            icon: 'unknown.png',
+            icon: '',
 
             /**
              * @attribute title

@@ -4,6 +4,7 @@ const request = indexedDB.open('backbone-indexeddb', 4);
 
 let db;
 let content;
+let startRequestedImport = null;
 
 
 request.addEventListener('error', function () {
@@ -12,34 +13,34 @@ request.addEventListener('error', function () {
 
 request.addEventListener('success', function () {
     db = this.result;
-    if (content) {
-        startImport();
+    if (startRequestedImport) {
+        startRequestedImport();
     }
 });
 
 onmessage = function (e) {
     if (e.data.action === 'file-content') {
         content = e.data.value;
-        if (db) {
-            startImport();
-        }
+        startRequestedImport = startImport;
     }
     if (e.data.action === 'settings') {
         content = e.data.value;
-        if (db) {
-            startSettingsImport();
-        }
+        startRequestedImport = startSettingsImport;
+    }
+    // otherwise it starts when database gets opened
+    if (db && startRequestedImport) {
+        startRequestedImport();
     }
 };
 
 let writes = 0;
 
-function handleReq(req) {
+function handleReq(req, finishedAction = 'finished') {
     writes++;
     req.onsuccess = req.onerror = function () {
         writes--;
         if (writes <= 0) {
-            postMessage({action: 'finished'});
+            postMessage({action: finishedAction});
         }
     };
 }
@@ -48,11 +49,11 @@ function startSettingsImport() {
     const transaction = db.transaction(['settings-backbone'], 'readwrite');
     const settings = transaction.objectStore('settings-backbone');
 
-    const importedSettings = content.settings;
-    if (importedSettings) {
+    const importedSettings = [].concat(content.settings || []);
+    if (importedSettings.length) {
         settings.clear();
         for (let i = 0, j = importedSettings.length; i < j; i++) {
-            handleReq(settings.add(importedSettings[i]));
+            handleReq(settings.add(importedSettings[i]), 'finished-settings');
             if (i % 10 === 0) {
                 postMessage({action: 'message-settings', value: 'Settings: ' + i + '/' + j});
             }

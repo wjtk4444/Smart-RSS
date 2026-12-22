@@ -6,41 +6,42 @@ define(function (require) {
     const sourceContextMenu = new ContextMenu([
         {
             title: Locale.UPDATE,
-            icon: 'reload.png',
+            icon: 'reload',
             action: function () {
                 app.actions.execute('feeds:update');
             }
         },
         {
             title: Locale.MARK_ALL_AS_READ,
-            icon: 'read.png',
+            icon: 'read',
             action: function () {
                 app.actions.execute('feeds:mark');
             }
         },
         {
             title: Locale.DELETE,
-            icon: 'delete.png',
+            icon: 'delete',
             action: function () {
                 app.actions.execute('feeds:delete');
             }
         },
         {
             title: Locale.REFETCH, /**** Localization needed****/
-            icon: 'save.png',
+            icon: 'refetch',
             action: function () {
                 app.actions.execute('feeds:refetch');
             }
         },
         {
             title: Locale.OPENHOME,
+            icon: 'home',
             action: function () {
                 app.actions.execute('feeds:openHome');
             }
         },
         {
             title: Locale.PROPERTIES,
-            icon: 'properties.png',
+            icon: 'properties',
             action: function () {
                 app.actions.execute('feeds:showProperties');
             }
@@ -50,7 +51,7 @@ define(function (require) {
     const trashContextMenu = new ContextMenu([
         {
             title: Locale.MARK_ALL_AS_READ,
-            icon: 'read.png',
+            icon: 'read',
             action: function () {
                 bg.items.where({trashed: true, deleted: false}).forEach(function (item) {
                     if (item.get('unread') === true) {
@@ -64,7 +65,7 @@ define(function (require) {
         },
         {
             title: Locale.EMPTY_TRASH,
-            icon: 'delete.png',
+            icon: 'delete',
             action: function () {
                 if (confirm(Locale.REALLY_EMPTY_TRASH)) {
                     bg.items.where({trashed: true, deleted: false}).forEach(function (item) {
@@ -78,14 +79,14 @@ define(function (require) {
     const allFeedsContextMenu = new ContextMenu([
         {
             title: Locale.UPDATE_ALL,
-            icon: 'reload.png',
+            icon: 'reload',
             action: function () {
                 app.actions.execute('feeds:updateAll');
             }
         },
         {
             title: Locale.MARK_ALL_AS_READ,
-            icon: 'read.png',
+            icon: 'read',
             action: function () {
                 if (confirm(Locale.MARK_ALL_QUESTION)) {
                     bg.items.forEach(function (item) {
@@ -96,7 +97,7 @@ define(function (require) {
         },
         {
             title: Locale.DELETE_ALL_ARTICLES,
-            icon: 'delete.png',
+            icon: 'delete',
             action: function () {
                 if (confirm(Locale.DELETE_ALL_Q)) {
                     bg.items.forEach(function (item) {
@@ -113,28 +114,28 @@ define(function (require) {
     const folderContextMenu = new ContextMenu([
         {
             title: Locale.UPDATE,
-            icon: 'reload.png',
+            icon: 'reload',
             action: function () {
                 app.actions.execute('feeds:update');
             }
         },
         {
             title: Locale.MARK_ALL_AS_READ,
-            icon: 'read.png',
+            icon: 'read',
             action: function () {
                 app.actions.execute('feeds:mark');
             }
         },
         {
             title: Locale.DELETE,
-            icon: 'delete.png',
+            icon: 'delete',
             action: function () {
                 app.actions.execute('feeds:delete');
             }
         },
         {
             title: Locale.PROPERTIES,
-            icon: 'properties.png',
+            icon: 'properties',
             action: function () {
                 app.actions.execute('feeds:showProperties');
             }
@@ -144,56 +145,56 @@ define(function (require) {
     const itemsContextMenu = new ContextMenu([
         {
             title: Locale.NEXT_UNREAD + ' (H)',
-            icon: 'forward.png',
+            icon: 'next',
             action: function () {
                 app.actions.execute('articles:nextUnread');
             }
         },
         {
             title: Locale.PREV_UNREAD + ' (Y)',
-            icon: 'back.png',
+            icon: 'previous',
             action: function () {
                 app.actions.execute('articles:prevUnread');
             }
         },
         {
             title: Locale.MARK_AS_READ + ' (K)',
-            icon: 'read.png',
+            icon: 'read',
             action: function () {
                 app.actions.execute('articles:mark');
             }
         },
         {
             title: Locale.MARK_AND_NEXT_UNREAD + ' (G)',
-            icon: 'find_next.png',
+            icon: 'read-next',
             action: function () {
                 app.actions.execute('articles:markAndNextUnread');
             }
         },
         {
             title: Locale.MARK_AND_PREV_UNREAD + ' (T)',
-            icon: 'find_previous.png',
+            icon: 'read-previous',
             action: function () {
                 app.actions.execute('articles:markAndPrevUnread');
             }
         },
         {
             title: Locale.FULL_ARTICLE,
-            icon: 'full_article.png',
+            icon: 'external',
             action: function (e) {
                 app.actions.execute('articles:fullArticle', e);
             }
         },
         {
             title: Locale.PIN + ' (P)',
-            icon: 'pinsource_context.png',
+            icon: 'pin',
             action: function () {
                 app.actions.execute('articles:pin');
             }
         },
         {
             title: Locale.DELETE + ' (D)',
-            icon: 'delete.png',
+            icon: 'delete',
             action: function (e) {
                 app.actions.execute('articles:delete', e);
             }
@@ -201,7 +202,7 @@ define(function (require) {
         {
             title: Locale.UNDELETE + ' (N)',
             id: 'context-undelete',
-            icon: 'undelete.png',
+            icon: 'undelete',
             action: function () {
                 app.actions.execute('articles:undelete');
             }

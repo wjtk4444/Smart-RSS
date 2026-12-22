@@ -68,28 +68,51 @@ define(['backbone', 'preps/indexeddb'], function (BB) {
             autoremovetrash: 0,
             openNewTab: 'background',
             userStyle: '',
-            defaultStyle: ':root {\n' +
-                '\n' +
-                '  --blue-40: #45a1ff;\n' +
-                '  --blue-50: #0a84ff;\n' +
-                '  --blue-50-a30: rgba(10, 132, 255, 0.3);\n' +
-                '  --blue-60: #0060df;\n' +
-                '  --blue-70: #003eaa;\n' +
-                '  --blue-80: #002275;\n' +
-                '  --blue-90: #000f40;\n' +
-                '\n' +
-                '  --grey-10: #f9f9fa;\n' +
-                '  --grey-20: #ededf0;\n' +
-                '  --grey-30: #d7d7db;\n' +
-                '  --grey-40: #b1b1b3;\n' +
-                '  --grey-50: #737373;\n' +
-                '  --grey-60: #4a4a4f;\n' +
-                '  --grey-70: #38383d;\n' +
-                '  --grey-80: #2a2a2e;\n' +
-                '  --grey-90: #0c0c0d;\n' +
-                '\n' +
-                '  --white: #fff;\n' +
-                '}',
+            defaultStyle: `:root {
+  --accent: #c2570c;
+  --accent-soft: #c2570c1f;
+  --accent-text: #fff;
+  --link: #0b62c4;
+
+  --bg-feeds: #f3f3f5;
+  --bg-articles: #fafafb;
+  --bg-content: #fff;
+  --bg-raised: #fff;
+  --bg-hover: #0000000d;
+  --bg-active: #0000001a;
+  --bg-code: #f1f1f4;
+
+  --text: #1d1d22;
+  --text-secondary: #5c5c66;
+  --text-muted: #6d6d78;
+
+  --line: #e2e2e7;
+  --line-strong: #cfcfd6;
+  --shadow: 0 8px 28px #0000002e, 0 1px 3px #0000001f;
+}
+
+:root[data-theme=dark] {
+  --accent: #ff9a3d;
+  --accent-soft: #ff9a3d26;
+  --accent-text: #201204;
+  --link: #7ab8ff;
+
+  --bg-feeds: #121315;
+  --bg-articles: #17181b;
+  --bg-content: #1c1d21;
+  --bg-raised: #26272c;
+  --bg-hover: #ffffff0f;
+  --bg-active: #ffffff1f;
+  --bg-code: #26272c;
+
+  --text: #ececef;
+  --text-secondary: #b1b2ba;
+  --text-muted: #8f909a;
+
+  --line: #2a2b30;
+  --line-strong: #3d3e45;
+  --shadow: 0 10px 32px #0009, 0 0 0 1px #ffffff0f;
+}`,
             hotkeys: {
                 feeds: {
                     'up': 'feeds:selectPrevious',

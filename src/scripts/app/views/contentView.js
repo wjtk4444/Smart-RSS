@@ -6,28 +6,52 @@ define([
         'backbone',
         'helpers/formatDate',
         'helpers/stripTags',
+        'helpers/youtube',
+        'helpers/articleContent',
+        'helpers/articleDetails',
+        'modules/Locale',
         'text!templates/contentView.html',
         'text!templates/enclosureGeneral.html',
         'text!templates/enclosureAudio.html',
         'text!templates/enclosureImage.html',
         'text!templates/enclosureVideo.html',
-        'text!templates/enclosureYoutube.html',
-        'text!templates/enclosureYoutubeCover.html',
         '../../libs/readability'
 
     ],
     function (BB,
               formatDate,
               stripTags,
+              youtube,
+              articleContent,
+              articleDetails,
+              Locale,
               contentViewTemplate,
               enclosureGeneral,
               enclosureAudio,
               enclosureImage,
               enclosureVideo,
-              enclosureYoutube,
-              enclosureYoutubeCover,
               Readability
     ) {
+        /**
+         * Feed contents shorter than this are only a teaser, description from the website may tell more
+         */
+        const SHORT_CONTENT_LENGTH = 200;
+
+        function toFragment(template) {
+            return document.createRange().createContextualFragment(template);
+        }
+
+        function formatDuration(duration) {
+            const parts = [Math.floor(duration / 3600), Math.floor(duration / 60) % 60, duration % 60];
+            if (!parts[0]) {
+                parts.shift();
+            }
+            return parts.map((part, index) => index ? String(part).padStart(2, '0') : part).join(':');
+        }
+
+        function formatCount(count) {
+            return new Intl.NumberFormat(bg.settings.get('lang'), {notation: 'compact', maximumFractionDigits: 1}).format(count);
+        }
 
         /**
          * Full view of one article (right column)
@@ -98,8 +122,9 @@ define([
                 }, this);
 
                 app.on('no-items:article-list', function () {
-                    if (this.renderTimeout) {
-                        clearTimeout(this.renderTimeout);
+                    clearTimeout(this.renderTimeout);
+                    if (this.abortController) {
+                        this.abortController.abort();
                     }
                     this.model = null;
                     this.hide();
@@ -113,13 +138,11 @@ define([
              * @triggered when space is pressed in middle column
              */
             handleSpace: function () {
-                const iframe = document.querySelector('iframe');
-                const contentWindow = iframe.contentWindow;
-                const doc = contentWindow.document;
-                if (doc.documentElement.clientHeight + doc.body.scrollTop >= doc.body.offsetHeight) {
+                const content = document.querySelector('#content');
+                if (content.scrollTop + content.clientHeight >= content.scrollHeight - 1) {
                     app.trigger('give-me-next');
                 } else {
-                    contentWindow.scrollBy(0, doc.documentElement.clientHeight * 0.85);
+                    content.scrollBy({top: content.clientHeight * 0.85, behavior: 'smooth'});
                 }
             },
 
@@ -177,288 +200,283 @@ define([
             renderTimeout: null,
 
             /**
+             * Aborts download of data for previously displayed article
+             * @property abortController
+             * @default null
+             * @type AbortController
+             */
+            abortController: null,
+
+            /**
              * Renders articles content asynchronously
              * @method render
              * @chainable
              */
             render: function (overrideView = '') {
                 clearTimeout(this.renderTimeout);
+                if (this.abortController) {
+                    this.abortController.abort();
+                }
+                const controller = this.abortController = new AbortController();
 
                 this.renderTimeout = setTimeout(async () => {
-                    if (!this.model) {
+                    const model = this.model;
+                    if (!model) {
+                        return;
+                    }
+                    const source = model.getSource();
+                    const sourceDefaultView = source.get('defaultView');
+                    this.view = overrideView || (sourceDefaultView === 'global' ? bg.settings.get('defaultView') : sourceDefaultView);
+
+                    const videoId = youtube.getVideoId(model.get('url'));
+                    const content = videoId || this.view === 'feed' ? model.get('content') : await this.getParsedContent(model, controller.signal);
+
+                    await app.content.sandbox.ready;
+                    if (controller.signal.aborted) {
                         return;
                     }
 
                     this.show();
-                    const source = this.model.getSource();
-                    const openEnclosure = source.get('openEnclosure');
-                    const sourceDefaultView = source.get('defaultView');
-                    const defaultView = sourceDefaultView === 'global' ? bg.settings.get('defaultView') : sourceDefaultView;
+                    this.renderHeader(model, source, videoId);
+                    this.renderContent(model, content, videoId);
+                    document.querySelector('#content').scrollTo(0, 0);
 
-
-                    const open = openEnclosure === 'yes' || openEnclosure === 'global' && bg.settings.get('openEnclosure') === 'yes';
-
-                    const data = Object.create(this.model.attributes);
-                    data.date = this.getFormattedDate(this.model.get('date'));
-                    data.title = stripTags(data.title).trim() || '<no title>';
-                    data.titleIsLink = bg.settings.get('titleIsLink');
-                    data.open = open;
-
-                    let content = '';
-
-
-                    if (overrideView !== '') {
-                        this.view = overrideView;
-                    } else {
-                        this.view = defaultView;
-                    }
-
-                    if (this.view === 'feed') {
-                        content = this.model.get('content');
-                    } else {
-                        const parsedContent = this.model.get('parsedContent');
-                        if (this.view in parsedContent) {
-                            content = parsedContent[this.view];
-                        } else {
-                            if (this.view === 'mozilla') {
-                                const response = await fetch(this.model.get('url'), {
-                                    method: 'GET',
-                                    redirect: 'follow', // manual, *follow, error
-                                    referrerPolicy: 'no-referrer'
-                                });
-                                const websiteContent = await response.text();
-
-                                const parser = new DOMParser();
-                                const websiteDocument = parser.parseFromString(websiteContent, 'text/html');
-                                content = new Readability(websiteDocument).parse().content;
-
-                            }
+                    const savedDetails = articleDetails.getSaved(model);
+                    if (savedDetails) {
+                        this.renderDetails(savedDetails, videoId);
+                    } else if (bg.settings.get('fetchDetails') === 'yes') {
+                        // skip articles that are only passed by when moving through the list
+                        await new Promise((resolve) => setTimeout(resolve, 250));
+                        if (controller.signal.aborted) {
+                            return;
                         }
-                        if (bg.settings.get('cacheParsedArticles') === 'true' && !(this.view in parsedContent)) {
-                            parsedContent[this.view] = content;
-                            this.model.set('parsedContent', parsedContent);
+                        const details = await articleDetails.download(model, videoId, controller.signal);
+                        if (details && !controller.signal.aborted) {
+                            this.renderDetails(details, videoId);
                         }
-                    }
-
-
-                    while (this.el.firstChild) {
-                        this.el.removeChild(this.el.firstChild);
-                    }
-
-                    const fragment = document.createRange().createContextualFragment(contentViewTemplate);
-                    fragment.querySelector('.author').textContent = data.author;
-                    fragment.querySelector('.date').textContent = data.date;
-                    if (data.pinned) {
-                        fragment.querySelector('.pin-button').classList.add('pinned');
-                    }
-
-                    function createEnclosure(enclosureData) {
-                        let newEnclosure;
-
-                        switch (enclosureData.medium) {
-                            case 'image':
-                                newEnclosure = document
-                                    .createRange()
-                                    .createContextualFragment(enclosureImage);
-                                const img = newEnclosure.querySelector('img');
-                                img.src = enclosureData.url;
-                                img.alt = enclosureData.name;
-                                break;
-                            case 'video':
-                                newEnclosure = document
-                                    .createRange()
-                                    .createContextualFragment(enclosureVideo);
-                                const video = newEnclosure.querySelector('video');
-                                video.querySelector('source').src = enclosureData.url;
-                                video.querySelector('source').type = enclosureData.type;
-                                break;
-                            case 'audio':
-                                newEnclosure = document
-                                    .createRange()
-                                    .createContextualFragment(enclosureAudio);
-                                const audio = newEnclosure.querySelector('audio');
-                                audio.querySelector('source').src = enclosureData.url;
-                                break;
-                            case 'youtube':
-                                newEnclosure = document
-                                    .createRange()
-                                    .createContextualFragment(enclosureYoutubeCover);
-                                const videoId = /^.*\/(.*)\?(.*)$/.exec(enclosureData.url)[1];
-
-                                const posterUrl = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-                                const videoUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`;
-                                const cover = newEnclosure.querySelector('.youtube-cover');
-                                cover.style.backgroundImage = `url("${posterUrl}")`;
-
-                                cover.addEventListener('click', () => {
-                                    iframeEnclosure = document
-                                        .createRange()
-                                        .createContextualFragment(enclosureYoutube);
-                                    const iframe = iframeEnclosure.querySelector('iframe');
-                                    iframe.src = videoUrl;
-                                    cover.replaceWith(iframeEnclosure);
-                                    iframeEnclosure.focus();
-                                });
-
-
-                                break;
-                            default:
-                                newEnclosure = document
-                                    .createRange()
-                                    .createContextualFragment(enclosureGeneral);
-                        }
-
-                        newEnclosure.querySelector('a').href = enclosureData.url;
-                        newEnclosure.querySelector('a').textContent = enclosureData.name;
-
-                        return newEnclosure;
-                    }
-
-                    if (data.enclosure) {
-                        const enclosures = Array.isArray(data.enclosure) ? data.enclosure : [data.enclosure];
-                        enclosures.forEach((enclosureData) => {
-                            const enclosure = createEnclosure(enclosureData);
-                            fragment.querySelector('#below-h1').appendChild(enclosure);
-                        });
-                        if (data.open && enclosures.length === 1) {
-                            fragment.querySelector('.enclosure').setAttribute('open', 'open');
-                        }
-
-
-                    }
-                    this.el.appendChild(fragment);
-                    const h1 = this.el.querySelector('h1');
-                    if (data.titleIsLink) {
-                        const link = document.createElement('a');
-                        link.target = '_blank';
-                        link.tabindex = '-1';
-                        link.href = data.url ? data.url : '#';
-                        link.textContent = data.title;
-                        h1.appendChild(link);
-                    } else {
-                        h1.textContent = data.title;
-                    }
-
-                    // first load might be too soon
-                    const sandbox = app.content.sandbox;
-                    const frame = sandbox.el;
-
-
-                    frame.setAttribute('scrolling', 'no');
-
-                    const resizeFrame = () => {
-                        const scrollHeight = frame.contentDocument.body.scrollHeight;
-                        frame.style.minHeight = '10px';
-                        frame.style.minHeight = '70%';
-                        frame.style.minHeight = `${scrollHeight}px`;
-
-                        frame.style.height = '10px';
-                        frame.style.height = '70%';
-                        frame.style.height = `${scrollHeight}px`;
-                    };
-
-                    const loadContent = () => {
-                        const body = frame.contentDocument.querySelector('body');
-                        const shouldInvertColors = bg.settings.get('invertColors') === 'yes';
-                        if (shouldInvertColors) {
-                            body.classList.add('dark-theme');
-                        } else {
-                            body.classList.remove('dark-theme');
-                        }
-
-                        frame.contentWindow.scrollTo(0, 0);
-                        document.querySelector('#content').scrollTo(0, 0);
-                        frame.contentDocument.documentElement.style.fontSize = bg.settings.get('articleFontSize') + '%';
-
-                        const contentElement = frame.contentDocument.querySelector('#smart-rss-content');
-
-                        while (contentElement.firstChild) {
-                            contentElement.removeChild(contentElement.firstChild);
-                        }
-
-                        let fragment;
-                        switch (data.enclosure.medium) {
-                            case 'youtube':
-                                fragment = document.createRange().createContextualFragment(content.replace(/\r/g, '<br>'));
-                                break;
-                            default:
-                                fragment = document.createRange().createContextualFragment(content);
-                        }
-                        contentElement.appendChild(fragment);
-
-                        const articleUrl = this.model.get('url');
-                        frame.contentDocument.querySelector('#smart-rss-url').href = articleUrl;
-                        frame.contentDocument.querySelector('#full-article-url').textContent = articleUrl;
-
-                        const clickHandler = (event) => {
-                            if (event.target.matches('a')) {
-                                event.stopPropagation();
-                                const href = event.target.getAttribute('href');
-                                if (!href || href[0] !== '#') {
-                                    return true;
-                                }
-                                event.preventDefault();
-                                const name = href.substring(1);
-                                const nameElement = frame.contentDocument.querySelector('[name="' + name + ']"');
-                                const idElement = frame.contentDocument.getElementById(name);
-                                let element = null;
-                                if (nameElement) {
-                                    element = nameElement;
-                                } else if (idElement) {
-                                    element = idElement;
-                                }
-                                if (element) {
-                                    const getOffset = function (el) {
-                                        const box = el.getBoundingClientRect();
-
-                                        return {
-                                            top: box.top + frame.contentWindow.pageYOffset - frame.contentDocument.documentElement.clientTop,
-                                            left: box.left + frame.contentWindow.pageXOffset - frame.contentDocument.documentElement.clientLeft
-                                        };
-                                    };
-
-                                    const offset = getOffset(element);
-                                    frame.contentWindow.scrollTo(offset.left, offset.top);
-                                }
-
-                                return false;
-                            }
-                        };
-
-                        frame.contentDocument.removeEventListener('click', clickHandler);
-                        frame.contentDocument.addEventListener('click', clickHandler);
-
-                        frame.contentDocument.removeEventListener('load', resizeFrame);
-                        frame.contentDocument.addEventListener('load', resizeFrame);
-
-                        if (typeof ResizeObserver !== 'undefined') {
-                            const resizeObserver = new ResizeObserver(resizeFrame);
-                            resizeObserver.observe(frame.contentDocument.body);
-                        }
-
-                        [...frame.contentDocument.querySelectorAll('img, picture, iframe, video, audio')]
-                            .forEach((element) => {
-                                if (element.src.startsWith('https://www.youtube.com/watch?')) {
-                                    element.src = element.src.replace('https://www.youtube.com/watch?v=', 'https://www.youtube-nocookie.com/embed/');
-                                    element.removeAttribute('allowfullscreen');
-                                    element.removeAttribute('height');
-                                    element.removeAttribute('width');
-                                    element.setAttribute('allowfullscreen', 'allowfullscreen');
-                                }
-                                element.onload = resizeFrame;
-                            });
-                        resizeFrame();
-                    };
-
-
-                    if (sandbox.loaded) {
-                        loadContent();
-                    } else {
-                        sandbox.on('load', loadContent);
                     }
                 }, 50);
 
                 return this;
+            },
+
+            /**
+             * Gets content of the article from its website
+             * @method getParsedContent
+             * @param model {Item}
+             * @param signal {AbortSignal}
+             * @return {Promise}
+             */
+            getParsedContent: async function (model, signal) {
+                const parsedContent = model.get('parsedContent') || {};
+                if (this.view in parsedContent) {
+                    return parsedContent[this.view];
+                }
+                try {
+                    const response = await fetch(model.get('url'), {
+                        method: 'GET',
+                        redirect: 'follow', // manual, *follow, error
+                        referrerPolicy: 'no-referrer',
+                        signal: signal
+                    });
+                    const websiteDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const content = new Readability(websiteDocument).parse().content;
+                    if (bg.settings.get('cacheParsedArticles') === 'true') {
+                        // object has to be created by the background page to outlive this window
+                        model.save('parsedContent', bg.JSON.parse(JSON.stringify(Object.assign({}, parsedContent, {[this.view]: content}))));
+                    }
+                    return content;
+                } catch (e) {
+                    // website is not available or there's no article to be found
+                    return model.get('content');
+                }
+            },
+
+            /**
+             * Displays title, information about the article and attached media
+             * @method renderHeader
+             */
+            renderHeader: function (model, source, videoId) {
+                const fragment = toFragment(contentViewTemplate);
+                const title = stripTags(model.get('title')).trim() || '<no title>';
+
+                const h1 = fragment.querySelector('h1');
+                if (bg.settings.get('titleIsLink') && model.get('url')) {
+                    const link = document.createElement('a');
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.tabIndex = -1;
+                    link.href = model.get('url');
+                    link.textContent = title;
+                    h1.appendChild(link);
+                } else {
+                    h1.textContent = title;
+                }
+
+                fragment.querySelector('.author').textContent = model.get('author');
+                fragment.querySelector('.date').textContent = this.getFormattedDate(model.get('date'));
+                const pinButton = fragment.querySelector('.pin-button');
+                pinButton.title = Locale.PIN;
+                pinButton.classList.toggle('pinned', model.get('pinned'));
+
+                const container = fragment.querySelector('#enclosures');
+                if (videoId) {
+                    container.appendChild(this.createVideo(videoId, title));
+                } else {
+                    const enclosures = [].concat(model.get('enclosure') || []).filter((enclosure) => enclosure.url);
+                    enclosures.forEach((enclosure) => container.appendChild(this.createEnclosure(enclosure)));
+
+                    const openEnclosure = source.get('openEnclosure') === 'global' ? bg.settings.get('openEnclosure') : source.get('openEnclosure');
+                    const details = container.querySelector('details');
+                    if (details && enclosures.length === 1) {
+                        details.open = openEnclosure === 'yes';
+                    }
+                }
+
+                this.el.replaceChildren(fragment);
+            },
+
+            /**
+             * Creates cover that gets replaced with the player when clicked
+             * @method createVideo
+             */
+            createVideo: function (videoId, title) {
+                const cover = document.createElement('button');
+                cover.type = 'button';
+                cover.className = 'video';
+                cover.title = Locale.PLAY;
+                cover.setAttribute('aria-label', Locale.PLAY + ': ' + title);
+                cover.style.backgroundImage = `url("${youtube.getPosterUrl(videoId)}")`;
+
+                const duration = document.createElement('span');
+                duration.className = 'video-duration';
+                cover.appendChild(duration);
+
+                cover.addEventListener('click', () => {
+                    const player = document.createElement('iframe');
+                    player.className = 'video';
+                    player.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+                    player.allowFullscreen = true;
+                    player.src = youtube.getEmbedUrl(videoId) + '?autoplay=1';
+                    cover.replaceWith(player);
+                    player.focus();
+                });
+                return cover;
+            },
+
+            /**
+             * Creates preview of the attached file
+             * @method createEnclosure
+             */
+            createEnclosure: function (data) {
+                const templates = {image: enclosureImage, video: enclosureVideo, audio: enclosureAudio};
+                const fragment = toFragment(templates[data.medium] || enclosureGeneral);
+
+                const image = fragment.querySelector('img');
+                if (image) {
+                    image.loading = 'lazy';
+                    image.src = data.url;
+                    image.alt = data.name;
+                }
+                const mediaSource = fragment.querySelector('source');
+                if (mediaSource) {
+                    mediaSource.parentElement.preload = 'none';
+                    mediaSource.src = data.url;
+                    if (data.type) {
+                        mediaSource.type = data.type;
+                    }
+                }
+
+                const link = fragment.querySelector('a');
+                link.href = data.url;
+                link.title = data.url;
+                link.textContent = data.name || articleContent.shortenUrl(data.url);
+                return fragment;
+            },
+
+            /**
+             * Displays content of the article inside of the iframe
+             * @method renderContent
+             */
+            renderContent: function (model, content, videoId) {
+                const frameDocument = app.content.sandbox.el.contentDocument;
+                const url = model.get('url');
+                frameDocument.documentElement.style.fontSize = bg.settings.get('articleFontSize') + '%';
+
+                frameDocument.querySelector('#smart-rss-content').replaceChildren(videoId
+                    ? articleContent.fromVideoDescription(content === '&nbsp;' ? '' : content, videoId)
+                    : articleContent.fromHTML(content, url));
+
+                const link = frameDocument.querySelector('#smart-rss-url');
+                link.setAttribute('href', url || '');
+                link.title = url;
+                const address = document.createElement('span');
+                address.textContent = videoId ? '' : articleContent.shortenUrl(url).split('/')[0];
+                link.replaceChildren(videoId ? Locale.OPEN_ON_YOUTUBE : Locale.FULL_ARTICLE, address);
+                address.hidden = !!videoId;
+            },
+
+            /**
+             * Adds data downloaded from the website to already displayed article
+             * @method renderDetails
+             * @param details {Object} data from helpers/articleDetails
+             */
+            renderDetails: function (details, videoId) {
+                const container = app.content.sandbox.el.contentDocument.querySelector('#smart-rss-content');
+
+                if (videoId) {
+                    const duration = this.el.querySelector('.video-duration');
+                    if (duration && details.duration) {
+                        duration.textContent = formatDuration(details.duration);
+                    }
+                    this.el.querySelector('.stats').textContent = [
+                        details.views && `${formatCount(details.views)} ${Locale.VIEWS}`,
+                        details.likes && `${formatCount(details.likes)} ${Locale.LIKES}`
+                    ].filter(Boolean).join(' · ');
+                    if (details.description.length > container.textContent.length) {
+                        container.replaceChildren(articleContent.fromVideoDescription(details.description, videoId));
+                    }
+                    return;
+                }
+
+                const text = container.textContent.trim();
+                if (details.description && text.length < SHORT_CONTENT_LENGTH && !details.description.startsWith(text.substring(0, 40))) {
+                    const summary = document.createElement('p');
+                    summary.className = 'article-summary';
+                    summary.textContent = details.description;
+                    container.appendChild(summary);
+                }
+
+                const hasMedia = container.querySelector('img, video, iframe, picture') || this.el.querySelector('#enclosures').childElementCount;
+                if (details.image && !hasMedia) {
+                    const image = document.createElement('img');
+                    image.className = 'article-image';
+                    image.alt = '';
+                    image.addEventListener('error', () => image.remove());
+                    image.src = details.image;
+                    container.prepend(image);
+                }
+            },
+
+            /**
+             * Scrolls to the element of the article when link to it is clicked
+             * @method handleContentClick
+             * @param event {MouseEvent}
+             */
+            handleContentClick: function (event) {
+                const link = event.target.closest('a');
+                const href = link && link.getAttribute('href');
+                if (!href || href[0] !== '#') {
+                    return;
+                }
+                event.preventDefault();
+                const name = decodeURIComponent(href.substring(1));
+                const frameDocument = event.currentTarget;
+                const target = frameDocument.getElementById(name) || frameDocument.getElementsByName(name)[0];
+                if (target) {
+                    const frame = app.content.sandbox.el;
+                    document.querySelector('#content').scrollTo(0, frame.offsetTop + target.getBoundingClientRect().top - 60);
+                }
             },
 
             /**
@@ -484,19 +502,20 @@ define([
              * @method hide
              */
             hide: function () {
-                [...document.querySelectorAll('header,iframe')].forEach((element) => {
-                    element.hidden = true;
-                });
+                this.toggle(false);
             },
 
             /**
              * Show contents (header, iframe)
-             * @method hide
+             * @method show
              */
             show: function () {
-                [...document.querySelectorAll('header,iframe')].forEach((element) => {
-                    element.hidden = false;
-                });
+                this.toggle(true);
+            },
+
+            toggle: function (visible) {
+                this.el.hidden = !visible;
+                app.content.sandbox.el.hidden = !visible;
             }
         });
 

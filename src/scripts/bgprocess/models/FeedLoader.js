@@ -75,7 +75,9 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
             };
 
             parsedData.forEach((item) => {
-                const existingItem = items.get(item.id) || items.get(item.linkId);
+                // older versions identified videos by address, for shorts it's different
+                const shortId = item.videoId ? `https://www.youtube.com/shorts/${item.videoId}${item.sourceID}` : '';
+                const existingItem = items.get(item.id) || items.get(item.linkId) || items.get(shortId);
                 delete item.linkId;
                 if (existingItem) {
                     item.id = existingItem.id;

@@ -112,5 +112,9 @@ define({
     SORTING: 'Sorting',
     SECONDARY_SORTING: 'Secondary sorting',
 
-
+    PLAY: 'Play',
+    OPEN_ON_YOUTUBE: 'Open on YouTube',
+    VIEWS: 'views',
+    LIKES: 'likes',
+    CHANGE_VIEW: 'Switch between feed content and full article',
 });

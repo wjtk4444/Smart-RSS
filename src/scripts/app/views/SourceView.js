@@ -1,7 +1,7 @@
 define([
-        'backbone', 'views/TopView', 'instances/contextMenus'
+        'backbone', 'views/TopView', 'instances/contextMenus', 'helpers/setFavicon'
     ],
-    function (BB, TopView, contextMenus) {
+    function (BB, TopView, contextMenus, setFavicon) {
         return TopView.extend({
             className: 'sources-list-item source',
             list: null,
@@ -70,7 +70,7 @@ define([
                 }
                 const data = this.model.toJSON();
                 const fragment = document.createRange().createContextualFragment(this.template);
-                fragment.querySelector('.source-icon.icon').src = data.favicon;
+                setFavicon(fragment.querySelector('.source-icon.icon'), data.favicon);
                 fragment.querySelector('.source-title').textContent = data.title;
                 fragment.querySelector('.source-counter').textContent = data.count;
                 this.el.appendChild(fragment);

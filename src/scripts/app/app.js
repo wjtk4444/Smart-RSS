@@ -18,71 +18,30 @@ define([
 
         chrome.runtime.onMessage.addListener(onMessage);
 
-        function changeUserStyle() {
-            const userStyle = bg.settings.get('userStyle');
-            document.querySelector('[data-custom-style]').textContent = userStyle;
-            const frame = document.querySelector('[name="sandbox"]');
-            if (!frame) {
-                return;
-            }
-            const customStyleTag = frame.contentDocument.querySelector('[data-custom-style]');
-            if (!customStyleTag) {
-                return;
-            }
-            customStyleTag.textContent = userStyle;
+        function getFrameDocuments() {
+            return [...document.querySelectorAll('[name="sandbox"]')].map((frame) => frame.contentDocument);
         }
 
-        function changeInvertColors() {
-            const shouldInvertColors = bg.settings.get('invertColors') === 'yes';
-            const body = document.querySelector('body');
-            if (shouldInvertColors) {
-                body.classList.add('dark-theme');
-            } else {
-                body.classList.remove('dark-theme');
-            }
-            const frame = document.querySelector('[name="sandbox"]');
-            if (!frame) {
-                return;
-            }
-            const frameBody = frame.contentDocument.querySelector('body');
-            if (!frameBody) {
-                return;
-            }
-            if (shouldInvertColors) {
-                frameBody.classList.add('dark-theme');
-            } else {
-                frameBody.classList.remove('dark-theme');
-            }
+        function changeUserStyle() {
+            [document, ...getFrameDocuments()].forEach((targetDocument) => {
+                const customStyleTag = targetDocument.querySelector('[data-custom-style]');
+                if (customStyleTag) {
+                    customStyleTag.textContent = bg.settings.get('userStyle');
+                }
+            });
+        }
+
+        function changeTheme() {
+            window.theme.update(bg.settings, getFrameDocuments());
         }
 
         function onMessage(message) {
             if (message.action === 'changeUserStyle') {
                 changeUserStyle();
             }
-            if (message.action === 'changeInvertColors') {
-                changeInvertColors();
+            if (message.action === 'changeTheme') {
+                changeTheme();
             }
-        }
-
-        function applyStylesToSandbox() {
-            const baseStylePath = chrome.runtime.getURL('styles/main.css');
-
-            const frame = document.querySelector('[name="sandbox"]');
-            if (!frame) {
-                return;
-            }
-
-            const baseStyleTag = frame.contentDocument.querySelector('[data-base-style]');
-            if (!!baseStyleTag) {
-                baseStyleTag.setAttribute('href', baseStylePath);
-            }
-
-            const darkStylePath = chrome.runtime.getURL('styles/dark.css');
-            const darkStyleTag = frame.contentDocument.querySelector('[data-dark-style]');
-            if (!!darkStyleTag) {
-                darkStyleTag.setAttribute('href', darkStylePath);
-            }
-
         }
 
         const app = window.app = new (Layout.extend({
@@ -104,13 +63,18 @@ define([
                 });
 
                 bg.settings.on('change:layout', this.handleLayoutChange, this);
+                bg.settings.on('change:showOnlyUnreadSources', this.handleUnreadFilterChange, this);
                 bg.sources.on('clear-events', this.handleClearEvents, this);
             },
             handleClearEvents: function (id) {
                 if (window == null || id === tabID) {
                     bg.settings.off('change:layout', this.handleLayoutChange, this);
+                    bg.settings.off('change:showOnlyUnreadSources', this.handleUnreadFilterChange, this);
                     bg.sources.off('clear-events', this.handleClearEvents, this);
                 }
+            },
+            handleUnreadFilterChange: function () {
+                document.body.classList.toggle('only-unread', bg.settings.get('showOnlyUnreadSources') === 'yes');
             },
             handleLayoutChange: function () {
                 if (bg.settings.get('layout') === 'vertical') {
@@ -145,9 +109,9 @@ define([
 
                         this.feeds.enableResizing('horizontal', bg.settings.get('posA'));
                         this.articles.enableResizing('horizontal', bg.settings.get('posB'));
-                        applyStylesToSandbox();
                         changeUserStyle();
-                        changeInvertColors();
+                        changeTheme();
+                        this.handleUnreadFilterChange();
                         this.handleLayoutChange();
                         document.querySelector('body').classList.remove('loading');
                     } else {
@@ -204,7 +168,11 @@ define([
         // Background page outlives this window, so everything it holds for us has to be released.
         // Do not reload the extension here: that closes the tab instead of refreshing it.
         window.addEventListener('pagehide', () => {
-            bg.sources.trigger('clear-events', tabID);
+            try {
+                bg.sources.trigger('clear-events', tabID);
+            } catch (e) {
+                // background page is already gone, extension is being reloaded or disabled
+            }
         });
         window.addEventListener('pageshow', (event) => {
             if (event.persisted) {

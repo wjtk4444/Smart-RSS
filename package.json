@@ -1,28 +1,16 @@
 {
-    "name": "smartrss",
-    "version": "2.0.0",
-    "description": "RSS Reader",
-    "homepage": "https://github.com/zakius/Smart-RSS",
-    "dependencies": {},
-    "devDependencies": {
-        "adm-zip": "^0.4.14",
-        "grunt": "^1.1.0",
-        "grunt-contrib-copy": "^1.0.0",
-        "grunt-contrib-watch": "^1.1.0",
-        "md5-file": "^4.0.0",
-        "semver": "^6.1.1"
-    },
-    "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git://github.com/zakius/Smart-RSS.git"
-    },
-    "author": "zakius",
-    "license": "MIT",
-    "bugs": {
-        "url": "https://github.com/zakius/Smart-RSS/issues"
-    },
-    "engine": "node >= 0.10.0"
+  "name": "smart-rss-columns",
+  "version": "3.0.0",
+  "private": true,
+  "description": "RSS reader for Firefox with three-column layout, fork of Smart RSS",
+  "license": "MIT",
+  "scripts": {
+    "start": "web-ext run --source-dir src",
+    "lint": "web-ext lint --source-dir src",
+    "build": "web-ext build --source-dir src --artifacts-dir dist --filename \"smart-rss-columns-{version}.xpi\" --overwrite-dest",
+    "sign": "web-ext sign --source-dir src --artifacts-dir dist --channel unlisted"
+  },
+  "devDependencies": {
+    "web-ext": "^10.10.0"
+  }
 }

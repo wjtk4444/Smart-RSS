@@ -15,7 +15,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             openOptions: {
                 title: 'Options',
-                icon: 'options.png',
+                icon: 'config',
                 fn: function () {
                     chrome.runtime.openOptionsPage();
                 }
@@ -23,7 +23,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
         },
         feeds: {
             toggleShowOnlyUnread: {
-                icon: 'icon16.png',
+                icon: 'filter',
                 title: 'Toggle show only unread',
                 fn: function () {
                     const currentUnread = bg.settings.get('showOnlyUnreadSources');
@@ -32,14 +32,14 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             updateAll: {
-                icon: 'reload.png',
+                icon: 'reload',
                 title: Locale.UPDATE_ALL,
                 fn: function () {
                     bg.loader.downloadAll(true);
                 }
             },
             update: {
-                icon: 'reload.png',
+                icon: 'reload',
                 title: Locale.UPDATE,
                 fn: function () {
                     const selectedItems = require('views/feedList').selectedItems;
@@ -52,14 +52,14 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             stopUpdate: {
-                icon: 'stop.png',
+                icon: 'stop',
                 title: 'Stop updating feeds',
                 fn: function () {
                     bg.loader.abortDownloading();
                 }
             },
             mark: {
-                icon: 'read.png',
+                icon: 'read',
                 title: Locale.MARK_ALL_AS_READ,
                 fn: function () {
                     const selectedFeeds = require('views/feedList').getSelectedFeeds();
@@ -84,6 +84,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             openHome: {
+                icon: 'home',
                 title: Locale.OPEN_HOME,
                 fn: function () {
                     const selectedFeeds = require('views/feedList').getSelectedFeeds();
@@ -115,7 +116,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             delete: {
-                icon: 'delete.png',
+                icon: 'delete',
                 title: Locale.DELETE,
                 fn: function () {
                     if (!confirm(Locale.REALLY_DELETE)) {
@@ -135,7 +136,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             scrollIntoView: {
-                icon: 'back.png',
+                icon: 'locate',
                 title: 'Scroll into view',
                 fn: function () {
                     const folders = require('views/feedList').getSelectedFolders();
@@ -156,7 +157,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             showProperties: {
-                icon: 'properties.png',
+                icon: 'properties',
                 title: Locale.PROPERTIES,
                 fn: function () {
                     const properties = app.feeds.properties;
@@ -174,7 +175,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             addSource: {
-                icon: 'add.png',
+                icon: 'add',
                 title: Locale.ADD_RSS_SOURCE,
                 fn: function () {
                     let url = (prompt(Locale.RSS_FEED_URL) || '').trim();
@@ -210,7 +211,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             addFolder: {
-                icon: 'add_folder.png',
+                icon: 'add-folder',
                 title: Locale.NEW_FOLDER,
                 fn: function () {
                     const title = (prompt(Locale.FOLDER_NAME + ': ') || '').trim();
@@ -336,14 +337,14 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
         },
         articles: {
             mark: {
-                icon: 'read.png',
+                icon: 'read',
                 title: Locale.MARK_AS_READ,
                 fn: function () {
                     require('views/articleList').changeUnreadState();
                 }
             },
             update: {
-                icon: 'reload.png',
+                icon: 'reload',
                 title: Locale.UPDATE,
                 fn: function () {
                     const list = require('views/articleList');
@@ -357,7 +358,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             delete: {
-                icon: 'delete.png',
+                icon: 'delete',
                 title: Locale.DELETE,
                 fn: function (event) {
                     const list = require('views/articleList');
@@ -372,7 +373,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
                 }
             },
             undelete: {
-                icon: 'undelete.png',
+                icon: 'undelete',
                 title: Locale.UNDELETE,
                 fn: function () {
                     const articleList = require('views/articleList');
@@ -460,7 +461,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             fullArticle: {
                 title: Locale.FULL_ARTICLE,
-                icon: 'full_article.png',
+                icon: 'external',
                 fn: function (event) {
                     const articleList = app.articles.articleList;
                     if (!articleList.selectedItems || !articleList.selectedItems.length) {
@@ -503,7 +504,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             markAndNextUnread: {
                 title: Locale.MARK_AND_NEXT_UNREAD,
-                icon: 'find_next.png',
+                icon: 'read-next',
                 fn: function () {
                     require('views/articleList').changeUnreadState({onlyToRead: true});
                     require('views/articleList').selectNextSelectable({selectUnread: true});
@@ -511,7 +512,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             markAndPrevUnread: {
                 title: Locale.MARK_AND_PREV_UNREAD,
-                icon: 'find_previous.png',
+                icon: 'read-previous',
                 fn: function () {
                     require('views/articleList').changeUnreadState({onlyToRead: true});
                     require('views/articleList').selectPrev({selectUnread: true});
@@ -519,21 +520,21 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             nextUnread: {
                 title: Locale.NEXT_UNREAD,
-                icon: 'forward.png',
+                icon: 'next',
                 fn: function () {
                     require('views/articleList').selectNextSelectable({selectUnread: true});
                 }
             },
             prevUnread: {
                 title: Locale.PREV_UNREAD,
-                icon: 'back.png',
+                icon: 'previous',
                 fn: function () {
                     require('views/articleList').selectPrev({selectUnread: true});
                 }
             },
             markAllAsRead: {
                 title: Locale.MARK_ALL_AS_READ,
-                icon: 'read.png',
+                icon: 'read',
                 fn: function () {
                     const articleList = require('views/articleList');
                     const feeds = articleList.currentData.feeds;
@@ -587,7 +588,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             pin: {
                 title: Locale.PIN,
-                icon: 'pinsource_context.png',
+                icon: 'pin',
                 fn: function () {
                     const articleList = require('views/articleList');
                     if (!articleList.selectedItems || !articleList.selectedItems.length) {
@@ -641,7 +642,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
         content: {
             changeView: {
                 title: Locale.CHANGE_VIEW,
-                icon: 'report.png',
+                icon: 'reader',
                 fn: function () {
                     var contentView = require('views/contentView');
                     if (!contentView.model) {
@@ -653,7 +654,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             mark: {
                 title: Locale.MARK_AS_READ,
-                icon: 'read.png',
+                icon: 'read',
                 fn: function () {
                     var contentView = require('views/contentView');
                     if (!contentView.model) {
@@ -667,7 +668,7 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             delete: {
                 title: Locale.DELETE,
-                icon: 'delete.png',
+                icon: 'delete',
                 fn: function (e) {
                     const contentView = require('views/contentView');
                     if (!contentView.model) {
@@ -699,20 +700,16 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             },
             showConfig: {
                 title: Locale.SETTINGS,
-                icon: 'config.png',
+                icon: 'config',
                 fn: function () {
                     let url = chrome.extension.getURL('options.html');
                     chrome.tabs.query({
                         url: url
                     }, function (tabs) {
                         if (tabs[0]) {
-                            if (tabs[0].active && closeIfActive) {
-                                chrome.tabs.remove(tabs[0].id);
-                            } else {
-                                chrome.tabs.update(tabs[0].id, {
-                                    active: true
-                                });
-                            }
+                            chrome.tabs.update(tabs[0].id, {
+                                active: true
+                            });
                         } else {
                             chrome.tabs.create({
                                 'url': url
@@ -737,15 +734,15 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             scrollDown: {
                 title: 'Scroll down',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    cw.scrollBy(0, 40);
+                    const content = document.querySelector('#content');
+                    content.scrollBy(0, 40);
                 }
             },
             scrollUp: {
                 title: 'Scroll up',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    cw.scrollBy(0, -40);
+                    const content = document.querySelector('#content');
+                    content.scrollBy(0, -40);
                 }
             },
             spaceThrough: {
@@ -757,32 +754,29 @@ define(['helpers/stripTags', 'modules/Locale', 'controllers/comm'], function (st
             pageUp: {
                 title: 'Page up',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    const d = cw.document;
-                    cw.scrollBy(0, -d.documentElement.clientHeight * 0.85);
+                    const content = document.querySelector('#content');
+                    content.scrollBy(0, -content.clientHeight * 0.85);
                 }
             },
             pageDown: {
                 title: 'Page down',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    const d = cw.document;
-                    cw.scrollBy(0, d.documentElement.clientHeight * 0.85);
+                    const content = document.querySelector('#content');
+                    content.scrollBy(0, content.clientHeight * 0.85);
                 }
             },
             scrollToBottom: {
                 title: 'Scroll to bottom',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    const d = cw.document;
-                    cw.scrollTo(0, d.documentElement.offsetHeight);
+                    const content = document.querySelector('#content');
+                    content.scrollTo(0, content.scrollHeight);
                 }
             },
             scrollToTop: {
                 title: 'Scroll to top',
                 fn: function () {
-                    const cw = document.querySelector('iframe').contentWindow;
-                    cw.scrollTo(0, 0);
+                    const content = document.querySelector('#content');
+                    content.scrollTo(0, 0);
                 }
             }
         }

@@ -3,8 +3,9 @@
  * @submodule views/ItemView
  */
 define([
-    'backbone', 'helpers/formatDate', 'instances/contextMenus', 'helpers/stripTags', 'text!templates/itemView.html'
-], function (BB, formatDate, contextMenus, stripTags, itemTemplate) {
+    'backbone', 'helpers/formatDate', 'instances/contextMenus', 'helpers/stripTags', 'helpers/setFavicon',
+    'text!templates/itemView.html'
+], function (BB, formatDate, contextMenus, stripTags, setFavicon, itemTemplate) {
 
     /**
      * View of one article item in article list
@@ -123,7 +124,7 @@ define([
             let article = this.model.toJSON();
             article.datetime = new Date(article.date).toISOString();
             article.date = this.getItemDate(article.date);
-            article.title = stripTags(article.title).trim() || '&lt;no title&gt;';
+            article.title = stripTags(article.title).trim() || '<no title>';
             if (this.multiple) {
                 const source = bg.sources.find({id: this.model.get('sourceID')});
                 article.sourceTitle = source.get('title');
@@ -148,7 +149,7 @@ define([
             const itemPin = fragment.querySelector('.item-pin');
             const icon = itemPin.querySelector('.icon');
             if (typeof article.favicon !== 'undefined') {
-                icon.src = article.favicon;
+                setFavicon(icon, article.favicon);
             } else {
                 itemPin.removeChild(icon);
             }

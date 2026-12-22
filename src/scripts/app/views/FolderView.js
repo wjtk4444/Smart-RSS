@@ -23,11 +23,11 @@ define([
              */
             className: 'sources-list-item folder',
 
-            template: `<div class="folder-arrow"></div>
-            <img src="/images/folder.png" class="source-icon closed"/>
-            <img src="/images/folder_opened.png" class="source-icon opened"/>
-            <div class="source-title"><%- title %></div>
-            <div class="source-counter"><%- count %></div>`,
+            template: `<div class="folder-arrow mask-icon"></div>
+            <span class="source-icon mask-icon closed" style="--icon: url(/images/icons/folder.svg)"></span>
+            <span class="source-icon mask-icon opened" style="--icon: url(/images/icons/folder-open.svg)"></span>
+            <div class="source-title"></div>
+            <div class="source-counter"></div>`,
 
             /**
              * Reference to view/feedList instance. It should be replaced with require('views/feedList')

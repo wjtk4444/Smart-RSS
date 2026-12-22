@@ -1,72 +1,48 @@
-# Smart RSS extension
+# Smart RSS Columns
 
-Originally developed for Opera 15+ by BS-Harou (Martin Kadlec)
+RSS reader for Firefox with three-column layout: feeds, articles, content.
+Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LICENSE.md](LICENSE.md)).
 
-Translations are in scripts/nls/*.js
+## Differences from Smart RSS 2.23.2
 
-For technical bug reports use issues here on GitHub
+- new look, with proper light and dark themes instead of inverted colors
+- YouTube: thumbnail, length, views and full description, with links, timestamps and hashtags
+- images and summaries downloaded from websites when the feed doesn't provide them
+- new articles are always inserted in the right place of the list
+- refreshing the reader doesn't close its tab
+- icons of feeds are verified, YouTube channels use their avatars
+- videos stay read after their title changes
 
-## For users
+## Build
 
-Extension is available in following repositories:
+Requires [Node.js](https://nodejs.org).
 
-#### AMO: https://addons.mozilla.org/firefox/addon/smart-rss-reader/
-
-#### Chrome Web Store: https://chrome.google.com/webstore/detail/eggggihfcaabljfpjiiaohloefmgejic/
-
-If you encounter issue with a specific feed for best results please back up and include current state of that feed in your report, this will be helpful in case the feed changes before I get to check it, thanks in advance
-
-
-## Known issues:
-
-- in Firefox builds prior to `2017-08-09` and derivatives there's issue with CSP that causes extension to fail all requests following the one that got blocked, the only way to recover is to reload extension but it will happen again next time given source is loaded, issue reported to Waterfox MrAlex94/Waterfox#1780 in hope the fix will get ported to Classic - in the meantime attempted to work around this bug by removing CSP header from data loaded by the extension
-
-## For developers
-
-If you are interested in improving Smart RSS then there are few tips to get started.
-
-First of all you will need several command line tools:
-
-- Git
-- Node.JS & npm
-- Grunt-cli
-
-To setup your Smart RSS project open your console, go to your projects folders and type:
 ```
-git clone git@github.com:zakius/Smart-RSS.git smartrss
-cd smartrss
 npm install
+npm run build     # creates dist/smart-rss-columns-<version>.xpi
+npm start         # starts Firefox with a clean profile and the extension loaded
+npm run lint
 ```
 
-Sometimes you may encounter texts ending with `*` or `!` in app, first ones are fallbacks to English text when used locale lacks the needed one and the latter are actual keys displayed when even English text is missing, feel free to submit PR's to fill them. If you change wording or punctuation somewhere please comment that line (using GitHub interface) with reasoning like common conventions or special punctuation rules in given language.
+## Install
 
+**For testing:** open `about:debugging#/runtime/this-firefox`, choose *Load Temporary Add-on…*
+and pick `src/manifest.json` or the `.xpi` file. It's removed when Firefox closes.
 
-To check for jshint errors:
-```
-jshint .
-```
-
-There are multiple grunt tasks defined for this project but only few are meant to be run directly:
+**Permanently:** regular Firefox only accepts signed extensions. Get the keys from
+<https://addons.mozilla.org/developers/addon/api/key/> and run:
 
 ```
-grunt prepare
-```
-copies relevant source files to browser specific directories within `dist` subdirectory and cleans up manifests from values not needed by the given browser.
-
-
-```
-grunt watch
-```
-watches for changes in `src` directory and performs `prepare` every time it detects one
-
-
-```
-grunt release:{level=patch}
+WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... npm run sign
 ```
 
-is all-in-one solution for releasing new versions of the extension
+The extension is not listed publicly, signed file appears in `dist`.
+Increase `version` in `src/manifest.json` before signing again.
 
-- increases extension version in manifest by semver `level`
-- commits changes with relevant message
-- performs `prepare`
-- creates browser specific packages of the extension
+## Move data from Smart RSS
+
+The extension has its own id, so it works next to the original one and doesn't touch its data.
+
+1. Smart RSS → Options → Export/Import → export **SMART** (feeds, folders, articles) and **Settings**
+2. Smart RSS Columns → Options → Export/Import → import both files, SMART first.
+   The extension reloads after each import, so open Options again.

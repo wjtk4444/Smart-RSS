@@ -61,6 +61,8 @@ define(['../app/staticdb/actions', 'staticdb/shortcuts'], function (actions, sho
             item.addEventListener('change', handleCheck);
         });
 
+        document.querySelector('#theme').value = window.theme.update(bg.settings);
+
         document.querySelector('#useSound').addEventListener('change', () => {
             bg.loader.playNotificationSound();
         });
@@ -290,7 +292,7 @@ define(['../app/staticdb/actions', 'staticdb/shortcuts'], function (actions, sho
                 return;
             }
         }
-        const defaultStyle = bg.settings.get('defaultStyle');
+        const defaultStyle = bg.settings.defaults.defaultStyle;
         document.querySelector('#userStyle').value = defaultStyle;
         bg.settings.save('userStyle', defaultStyle);
         chrome.runtime.sendMessage({action: 'changeUserStyle'});
@@ -303,8 +305,9 @@ define(['../app/staticdb/actions', 'staticdb/shortcuts'], function (actions, sho
         if (target.id === 'userStyle') {
             chrome.runtime.sendMessage({action: 'changeUserStyle'});
         }
-        if (target.id === 'invertColors') {
-            chrome.runtime.sendMessage({action: 'changeInvertColors'});
+        if (target.id === 'theme') {
+            window.theme.update(bg.settings);
+            chrome.runtime.sendMessage({action: 'changeTheme'});
         }
     }
 

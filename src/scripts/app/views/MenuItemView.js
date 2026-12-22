@@ -9,6 +9,8 @@ define(['backbone'], function (BB) {
         initialize: function () {
             if (this.model.id) {
                 this.el.id = this.model.id;
+                // only makes sense in the trash, articleList shows it there
+                this.el.hidden = this.model.id === 'context-undelete';
             }
         },
         render: function () {
@@ -16,12 +18,12 @@ define(['backbone'], function (BB) {
                 this.el.removeChild(this.el.firstChild);
             }
 
-            const fragment = document.createRange().createContextualFragment('<img class="context-menu-icon" alt="" src=""/>' + this.model.get('title'));
-            this.el.appendChild(fragment);
-
+            const icon = document.createElement('span');
+            icon.className = 'context-menu-icon';
             if (this.model.get('icon')) {
-                this.el.querySelector('img').setAttribute('src', '/images/' + this.model.get('icon'));
+                icon.style.setProperty('--icon', `url("/images/icons/${this.model.get('icon')}.svg")`);
             }
+            this.el.append(icon, this.model.get('title'));
             return this;
         },
         handleClick: function (e) {

@@ -1,4 +1,4 @@
-define(['backbone', 'modules/Locale'], function (BB, Locale) {
+define(['backbone'], function (BB) {
     return BB.View.extend({
         tagName: 'iframe',
         loaded: false,
@@ -6,25 +6,27 @@ define(['backbone', 'modules/Locale'], function (BB, Locale) {
             'load': 'handleLoad'
         },
         initialize: function () {
+            this.ready = new Promise((resolve) => this.once('load', resolve));
             this.el.setAttribute('src', 'rss_content.html');
             this.el.setAttribute('name', 'sandbox');
-            this.el.setAttribute('frameborder', 0);
+            this.el.setAttribute('scrolling', 'no');
             this.el.setAttribute('tabindex', -1);
         },
         render: function () {
             return this;
         },
+        resize: function () {
+            this.el.style.height = Math.ceil(this.el.contentDocument.body.getBoundingClientRect().height) + 'px';
+        },
         handleLoad: function () {
             this.loaded = true;
-            this.el.contentDocument.querySelector('#smart-rss-url').textContent = Locale.translate('FULL_ARTICLE');
-            this.el.contentDocument.addEventListener('keydown', app.handleKeyDown);
-
-            const baseStylePath = chrome.runtime.getURL('styles/main.css');
-            this.el.contentDocument.querySelector('[data-base-style]').setAttribute('href', baseStylePath);
-
-            const darkStylePath = chrome.runtime.getURL('styles/dark.css');
-            this.el.contentDocument.querySelector('[data-dark-style]').setAttribute('href', darkStylePath);
-            this.el.contentDocument.querySelector('[data-custom-style]').innerHTML = bg.settings.get('userStyle');
+            const frameDocument = this.el.contentDocument;
+            frameDocument.addEventListener('keydown', app.handleKeyDown);
+            frameDocument.querySelector('[data-custom-style]').textContent = bg.settings.get('userStyle');
+            frameDocument.addEventListener('click', app.content.content.handleContentClick);
+            window.theme.apply(frameDocument);
+            // the whole article is visible, only the parent element is scrolled
+            new ResizeObserver(() => this.resize()).observe(frameDocument.body);
             this.trigger('load');
         }
     });

@@ -96,7 +96,7 @@ define(['backbone', 'modules/Locale', 'text!templates/indicatorView.html'], func
                 return;
             }
             const percentage = Math.round(loaded * 100 / maxSources);
-            this.el.querySelector('#indicator-progress').style.background = 'linear-gradient(to right,  #c5c5c5 ' + percentage + '%, #eee ' + percentage + '%)';
+            this.el.querySelector('#indicator-progress').style.setProperty('--progress', percentage + '%');
             this.el.querySelector('#indicator-progress').textContent = Locale.UPDATING_FEEDS + ' (' + loaded + '/' + maxSources + ')';
             return this;
         }

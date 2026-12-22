@@ -58,16 +58,6 @@ define(['views/TopView', 'text!templates/specialView.html'],
                     /**
                      * Change trash icon (0, 1-99, 100+)
                      */
-                    if (tot <= 0 && this.model.get('icon') !== 'trashsource.png') {
-                        this.model.set('icon', 'trashsource.png');
-                        this.render(true);
-                    } else if (tot > 0 && tot < 100 && this.model.get('icon') !== 'trash_full.png') {
-                        this.model.set('icon', 'trash_full.png');
-                        this.render(true);
-                    } else if (tot >= 100 && this.model.get('icon') !== 'trash_really_full.png') {
-                        this.model.set('icon', 'trash_really_full.png');
-                        this.render(true);
-                    }
                 }
             },
             render: function (noinfo) {
@@ -90,7 +80,7 @@ define(['views/TopView', 'text!templates/specialView.html'],
                 }
 
                 const fragment = document.createRange().createContextualFragment(specialView);
-                fragment.querySelector('.source-icon').src = '/images/' + data.icon;
+                fragment.querySelector('.source-icon').style.setProperty('--icon', `url("/images/icons/${data.icon}.svg")`);
                 fragment.querySelector('.source-title').textContent = data.title;
                 fragment.querySelector('.source-counter').textContent = data.count;
                 this.el.appendChild(fragment);

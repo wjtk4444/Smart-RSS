@@ -1,12 +1,8 @@
 {
-  "name": "Smart RSS",
-  "developer": {
-    "name": "zakius",
-    "url": ""
-  },
-  "description": "RSS Reader",
+  "name": "Smart RSS Columns",
+  "description": "RSS reader with three-column layout. Fork of Smart RSS by zakius.",
   "manifest_version": 2,
-  "version": "2.23.2",
+  "version": "3.0.0",
   "background": {
     "page": "index.html"
   },
@@ -16,23 +12,12 @@
     "tabs",
     "contextMenus",
     "<all_urls>",
-    "*://*/*",
-    "https://code.fb.com/*",
-    "https://dev.opera.com/*",
     "webRequest",
     "webRequestBlocking"
   ],
-  "chromium_permissions": [
-    "unlimitedStorage",
-    "contextMenus",
-    "alarms",
-    "tabs",
-    "<all_urls>"
-  ],
   "content_security_policy": "default-src * 'self' data: 'unsafe-inline'; script-src 'self'; style-src * 'self' data: 'unsafe-inline'; img-src * 'self' data:; object-src 'self'",
-  "chromium_content_security_policy": "script-src 'self'; object-src 'self'",
   "browser_action": {
-    "default_title": "Smart RSS",
+    "default_title": "Smart RSS Columns",
     "default_icon": {
       "19": "images/reload_anim_1.png"
     }
@@ -71,7 +56,15 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "smart-rss@mozilla.firefox"
+      "id": "smart-rss-columns@wjtk4444",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
     }
-  }
+  },
+  "homepage_url": "https://github.com/wjtk4444/smart-rss",
+  "author": "Smart RSS: zakius, Martin Kadlec; fork: wjtk4444"
 }

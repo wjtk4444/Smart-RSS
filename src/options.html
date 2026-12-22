@@ -2,7 +2,9 @@
 <html dir="ltr" lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Smart RSS - Options</title>
+  <title>Smart RSS Columns - Options</title>
+  <script src="scripts/theme.js"></script>
+  <link href="styles/theme.css" rel="stylesheet">
   <link href="styles/option.css" rel="stylesheet">
   <script data-main="scripts/ops.js" src="scripts/libs/require.js"></script>
 
@@ -11,7 +13,7 @@
 <article id="content">
   <header id="logo">
     <i id="logo-icon"></i>
-    <h1>Smart RSS</h1>
+    <h1>Smart RSS Columns</h1>
   </header>
 
   <details>
@@ -57,6 +59,15 @@
   <details>
     <summary class="section-header">Appearance</summary>
     <section>
+
+      <label class="web-content-select-label" title="">
+        <span class="selectLabel">Theme:</span>
+        <select id="theme">
+          <option value="auto">Same as system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
 
       <label class="web-content-select-label">
         <span class="selectLabel">Layout:</span>
@@ -230,15 +241,6 @@
         <button id="reset-style">Reset style</button>
       </span>
       </label>
-
-      <label class="web-content-select-label"
-             title="Controls whether interface colors should be inverted, works as most basic dark theme">
-        <span class="selectLabel">Invert colors:</span>
-        <select id="invertColors">
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
-        </select>
-      </label>
     </section>
   </details>
 
@@ -376,6 +378,22 @@
           <option value="internal">Internal</option>
           <option value="google">Google</option>
           <option value="duckduckgo">DuckDuckGo</option>
+        </select>
+      </label>
+
+      <label class="web-content-select-label" title="Downloads page of the channel when its icon expires">
+        <span class="selectLabel">Channel avatars as icons of YouTube feeds:</span>
+        <select id="youtubeAvatars">
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </label>
+
+      <label class="web-content-select-label" title="When article is displayed, its page is downloaded to get image, description, and length and views of YouTube videos">
+        <span class="selectLabel">Download additional details of articles:</span>
+        <select id="fetchDetails">
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
         </select>
       </label>
 
