@@ -21,7 +21,7 @@ define(function () {
             }
 
             if (bg.settings.get('circularNavigation') && !e.ctrlKey && !e.shiftKey && !nextElement) {
-                nextElement = this.el.querySelector(selector + ':nth-of-type(1)');
+                nextElement = this.el.querySelector(selector);
                 if (e.currentIsRemoved && nextElement && this.el.querySelector('.last-selected') === nextElement) {
                     nextElement = null;
                 }

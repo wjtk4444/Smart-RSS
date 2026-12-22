@@ -18,10 +18,10 @@ define([
         /**
          * Tag name of article item element
          * @property tagName
-         * @default 'a'
+         * @default 'div'
          * @type String
          */
-        tagName: 'a',
+        tagName: 'div',
 
         /**
          * Class name of article item element
@@ -49,6 +49,7 @@ define([
             this.multiple = opt.model.multiple;
             this.list = list;
             // this.el.setAttribute('draggable', 'true');
+            this.el.tabIndex = -1;
             this.el.view = this;
             this.setEvents();
         },
@@ -133,7 +134,6 @@ define([
                 }
                 article.author = article.sourceTitle !== article.author ? article.sourceTitle + ' - ' + article.author : article.author;
             }
-            this.el.setAttribute('href', article.url);
             if (bg.settings.get('showFullHeadline') === '1') {
                 this.el.classList.add('full-headline');
             } else {

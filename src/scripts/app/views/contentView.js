@@ -300,18 +300,7 @@ define([
                 const fragment = toFragment(contentViewTemplate);
                 const title = stripTags(model.get('title')).trim() || '<no title>';
 
-                const h1 = fragment.querySelector('h1');
-                if (bg.settings.get('titleIsLink') && model.get('url')) {
-                    const link = document.createElement('a');
-                    link.target = '_blank';
-                    link.rel = 'noopener';
-                    link.tabIndex = -1;
-                    link.href = model.get('url');
-                    link.textContent = title;
-                    h1.appendChild(link);
-                } else {
-                    h1.textContent = title;
-                }
+                fragment.querySelector('h1').textContent = title;
 
                 fragment.querySelector('.author').textContent = model.get('author');
                 fragment.querySelector('.date').textContent = this.getFormattedDate(model.get('date'));
@@ -401,7 +390,11 @@ define([
 
                 const link = frameDocument.querySelector('#smart-rss-url');
                 link.setAttribute('href', url || '');
-                link.textContent = url;
+                link.title = url;
+                const address = document.createElement('span');
+                address.textContent = videoId ? '' : articleContent.shortenUrl(url).split('/')[0];
+                link.replaceChildren(videoId ? Locale.OPEN_ON_YOUTUBE : Locale.FULL_ARTICLE, address);
+                address.hidden = !!videoId;
             },
 
             /**
