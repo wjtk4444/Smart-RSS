@@ -28,7 +28,8 @@ define(['backbone'], function (BB) {
             emptyDate: false,
             trashedOn: 0,
             parsedContent: {},
-            videoId: '',
+            site: '', // name of the website with dedicated support, see scripts/sites
+            siteData: '', // JSON with additional data provided by the feed
             details: '' // JSON with additional data downloaded from the website of the article
         },
         markAsDeleted: function () {
@@ -44,6 +45,7 @@ define(['backbone'], function (BB) {
                 title: '',
                 trashedOn: 0,
                 parsedContent: {},
+                siteData: '',
                 details: ''
             });
         },

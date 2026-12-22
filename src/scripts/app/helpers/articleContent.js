@@ -3,7 +3,7 @@
  * @module App
  * @submodule helpers/articleContent
  */
-define(['helpers/youtube'], function (youtube) {
+define(['sites/index'], function (sites) {
     const FORBIDDEN = 'script, style, link, meta, base, title, object, embed, applet, frame, frameset, noscript';
     const LINK_MAX_LENGTH = 55;
     const TOKENS = /(https?:\/\/[^\s<>"]+)|(?<![\w:])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\w:])|(?<![\w&/#])#([\p{L}\p{N}_]{2,})/gu;
@@ -60,9 +60,9 @@ define(['helpers/youtube'], function (youtube) {
     }
 
     /**
-     * Replaces addresses with links, additionally timestamps and hashtags in descriptions of videos
+     * Replaces addresses with links, additionally timestamps and hashtags if there are addresses for them
      */
-    function linkifyText(text, videoId) {
+    function linkifyText(text, {timestamp: getTimestampUrl, hashtag: getHashtagUrl} = {}) {
         const result = document.createDocumentFragment();
         let position = 0;
         for (const match of text.matchAll(TOKENS)) {
@@ -73,12 +73,12 @@ define(['helpers/youtube'], function (youtube) {
                 const [href, punctuation] = splitUrl(address);
                 link = createLink(href, shortenUrl(href));
                 rest = punctuation;
-            } else if (!videoId) {
-                continue;
-            } else if (timestamp) {
-                link = createLink(`${youtube.getWatchUrl(videoId)}&t=${toSeconds(timestamp)}s`, timestamp, 'timestamp');
+            } else if (timestamp && getTimestampUrl) {
+                link = createLink(getTimestampUrl(toSeconds(timestamp)), timestamp, 'timestamp');
+            } else if (hashtag && getHashtagUrl) {
+                link = createLink(getHashtagUrl(hashtag), token);
             } else {
-                link = createLink(`https://www.youtube.com/hashtag/${encodeURIComponent(hashtag.toLowerCase())}`, token);
+                continue;
             }
             result.append(text.substring(position, match.index), link, rest);
             position = match.index + token.length;
@@ -142,12 +142,12 @@ define(['helpers/youtube'], function (youtube) {
                 image.setAttribute('loading', 'lazy');
             });
             [...root.querySelectorAll('iframe')].forEach((frame) => {
-                const videoId = youtube.getVideoId(frame.src);
-                if (videoId) {
-                    const link = createLink(youtube.getWatchUrl(videoId), '', 'video-link');
+                const embed = sites.getEmbed(frame.src);
+                if (embed) {
+                    const link = createLink(embed.url, '', 'video-link');
                     const image = document.createElement('img');
-                    image.src = youtube.getPosterUrl(videoId);
-                    image.alt = 'YouTube';
+                    image.src = embed.image;
+                    image.alt = shortenUrl(embed.url);
                     link.append(image);
                     frame.replaceWith(link);
                 }
@@ -160,17 +160,32 @@ define(['helpers/youtube'], function (youtube) {
         },
 
         /**
-         * @param text {String} description of the video
-         * @param videoId {String}
-         * @return {DocumentFragment}
+         * @param text {String}
+         * @param textLinks {Object} functions returning address for {timestamp, hashtag}
+         * @return {Element}
          */
-        fromVideoDescription: function (text, videoId) {
-            const fragment = document.createDocumentFragment();
+        fromText: function (text, textLinks) {
             const element = document.createElement('div');
             element.className = 'plain-text';
-            element.append(linkifyText(text.replace(/\r\n?/g, '\n').trim(), videoId));
-            fragment.append(element);
-            return fragment;
+            element.append(linkifyText(text.replace(/\r\n?/g, '\n').trim(), textLinks));
+            return element;
+        },
+
+        /**
+         * @param facts {Array} list of [label, value]
+         * @return {Element}
+         */
+        fromFacts: function (facts) {
+            const list = document.createElement('dl');
+            list.className = 'facts';
+            facts.forEach(([label, value]) => {
+                const term = document.createElement('dt');
+                term.textContent = label;
+                const description = document.createElement('dd');
+                description.textContent = value;
+                list.append(term, description);
+            });
+            return list;
         }
     };
 });

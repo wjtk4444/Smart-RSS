@@ -2,7 +2,7 @@
  * @module BgProcess
  * @submodule modules/RSSParser
  */
-define(['../../libs/he'], function (he) {
+define(['../../libs/he', 'sites/index'], function (he, sites) {
     class RSSParser {
 
         getLink() {
@@ -171,26 +171,10 @@ define(['../../libs/he'], function (he) {
             return '&nbsp;';
         }
 
-        /**
-         * Id based on address only, may change for the same video (/shorts/ID, /watch?v=ID)
-         */
-        getLinkId() {
+        getGuid() {
             const node = this.currentNode;
             let guid = node.querySelector('guid');
             return (guid ? guid.textContent : this.getLink() || '').trim() + this.source.get('id');
-        }
-
-        getVideoId() {
-            const videoId = this.currentNode.getElementsByTagNameNS('http://www.youtube.com/xml/schemas/2015', 'videoId')[0];
-            return videoId ? videoId.textContent.trim() : '';
-        }
-
-        getGuid() {
-            const videoId = this.getVideoId();
-            if (videoId) {
-                return 'https://www.youtube.com/watch?v=' + videoId + this.source.get('id');
-            }
-            return this.getLinkId();
         }
 
         getEnclosure(enclosureNode, title) {
@@ -325,16 +309,20 @@ define(['../../libs/he'], function (he) {
 
             [...nodes].forEach((node) => {
                 this.currentNode = node;
+                const sourceID = this.source.get('id');
+                const guid = this.getGuid();
+                const {site, key, oldKeys = [], data: siteData} = sites.parse(node) || {};
                 items.push({
-                    id: this.getGuid(),
-                    linkId: this.getLinkId(),
-                    videoId: this.getVideoId(),
+                    id: key ? key + sourceID : guid,
+                    oldIds: [guid, ...oldKeys.map((oldKey) => oldKey + sourceID)],
+                    site: site ? site.name : '',
+                    siteData: siteData ? JSON.stringify(siteData) : '',
                     title: he.decode(this.getArticleTitle()),
                     url: this.getLink(),
                     date: this.getDate(),
                     author: he.decode(this.getAuthor()),
                     content: this.getArticleContent(),
-                    sourceID: this.source.get('id'),
+                    sourceID: sourceID,
                     enclosure: this.getEnclosures(),
                     dateCreated: Date.now(),
                     emptyDate: false

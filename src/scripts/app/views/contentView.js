@@ -6,9 +6,9 @@ define([
         'backbone',
         'helpers/formatDate',
         'helpers/stripTags',
-        'helpers/youtube',
         'helpers/articleContent',
         'helpers/articleDetails',
+        'sites/index',
         'modules/Locale',
         'text!templates/contentView.html',
         'text!templates/enclosureGeneral.html',
@@ -21,9 +21,9 @@ define([
     function (BB,
               formatDate,
               stripTags,
-              youtube,
               articleContent,
               articleDetails,
+              sites,
               Locale,
               contentViewTemplate,
               enclosureGeneral,
@@ -41,17 +41,14 @@ define([
             return document.createRange().createContextualFragment(template);
         }
 
-        function formatDuration(duration) {
-            const parts = [Math.floor(duration / 3600), Math.floor(duration / 60) % 60, duration % 60];
-            if (!parts[0]) {
-                parts.shift();
-            }
-            return parts.map((part, index) => index ? String(part).padStart(2, '0') : part).join(':');
-        }
-
-        function formatCount(count) {
-            return new Intl.NumberFormat(bg.settings.get('lang'), {notation: 'compact', maximumFractionDigits: 1}).format(count);
-        }
+        /**
+         * Available for all websites with dedicated support, see scripts/sites
+         */
+        const siteTools = {
+            Locale: Locale,
+            formatNumber: (number) => new Intl.NumberFormat(bg.settings.get('lang')).format(number),
+            formatCount: (count) => new Intl.NumberFormat(bg.settings.get('lang'), {notation: 'compact', maximumFractionDigits: 1}).format(count)
+        };
 
         /**
          * Full view of one article (right column)
@@ -228,8 +225,10 @@ define([
                     const sourceDefaultView = source.get('defaultView');
                     this.view = overrideView || (sourceDefaultView === 'global' ? bg.settings.get('defaultView') : sourceDefaultView);
 
-                    const videoId = youtube.getVideoId(model.get('url'));
-                    const content = videoId || this.view === 'feed' ? model.get('content') : await this.getParsedContent(model, controller.signal);
+                    const site = sites.find(model);
+                    const savedDetails = articleDetails.getSaved(model);
+                    const page = site && this.getPage(site, model, savedDetails);
+                    const content = site || this.view === 'feed' ? model.get('content') : await this.getParsedContent(model, controller.signal);
 
                     await app.content.sandbox.ready;
                     if (controller.signal.aborted) {
@@ -237,27 +236,51 @@ define([
                     }
 
                     this.show();
-                    this.renderHeader(model, source, videoId);
-                    this.renderContent(model, content, videoId);
+                    this.renderHeader(model, source, page);
+                    this.renderContent(model, content, page);
                     document.querySelector('#content').scrollTo(0, 0);
 
-                    const savedDetails = articleDetails.getSaved(model);
                     if (savedDetails) {
-                        this.renderDetails(savedDetails, videoId);
+                        if (!site) {
+                            this.renderDetails(savedDetails);
+                        }
                     } else if (bg.settings.get('fetchDetails') === 'yes') {
                         // skip articles that are only passed by when moving through the list
                         await new Promise((resolve) => setTimeout(resolve, 250));
                         if (controller.signal.aborted) {
                             return;
                         }
-                        const details = await articleDetails.download(model, videoId, controller.signal);
-                        if (details && !controller.signal.aborted) {
-                            this.renderDetails(details, videoId);
+                        const details = await articleDetails.download(model, site, controller.signal);
+                        if (!details || controller.signal.aborted) {
+                            return;
+                        }
+                        if (site) {
+                            this.updatePage(page, this.getPage(site, model, details));
+                        } else {
+                            this.renderDetails(details);
                         }
                     }
                 }, 50);
 
                 return this;
+            },
+
+            /**
+             * Gets description of what to display for website with dedicated support
+             * @method getPage
+             * @param site {Object}
+             * @param model {Item}
+             * @param details {Object|null}
+             * @return {Object}
+             */
+            getPage: function (site, model, details) {
+                const content = model.get('content');
+                return Object.assign({stats: [], facts: [], text: '', links: []}, site.render({
+                    url: model.get('url'),
+                    content: content === '&nbsp;' ? '' : content,
+                    data: JSON.parse(model.get('siteData') || '{}'),
+                    details: details
+                }, siteTools));
             },
 
             /**
@@ -296,7 +319,7 @@ define([
              * Displays title, information about the article and attached media
              * @method renderHeader
              */
-            renderHeader: function (model, source, videoId) {
+            renderHeader: function (model, source, page) {
                 const fragment = toFragment(contentViewTemplate);
                 const title = stripTags(model.get('title')).trim() || '<no title>';
 
@@ -309,8 +332,11 @@ define([
                 pinButton.classList.toggle('pinned', model.get('pinned'));
 
                 const container = fragment.querySelector('#enclosures');
-                if (videoId) {
-                    container.appendChild(this.createVideo(videoId, title));
+                if (page) {
+                    fragment.querySelector('.stats').textContent = page.stats.filter(Boolean).join(' · ');
+                    if (page.media) {
+                        container.appendChild(this.createMedia(page.media, title));
+                    }
                 } else {
                     const enclosures = [].concat(model.get('enclosure') || []).filter((enclosure) => enclosure.url);
                     enclosures.forEach((enclosure) => container.appendChild(this.createEnclosure(enclosure)));
@@ -326,22 +352,23 @@ define([
             },
 
             /**
-             * Creates thumbnail that opens the video on YouTube
-             * @method createVideo
+             * Creates picture that opens the website
+             * @method createMedia
              */
-            createVideo: function (videoId, title) {
+            createMedia: function (media, title) {
                 const cover = document.createElement('a');
                 cover.className = 'video';
                 cover.target = '_blank';
                 cover.rel = 'noopener';
-                cover.href = youtube.getWatchUrl(videoId);
-                cover.title = Locale.OPEN_ON_YOUTUBE;
-                cover.setAttribute('aria-label', Locale.OPEN_ON_YOUTUBE + ': ' + title);
-                cover.style.backgroundImage = `url("${youtube.getPosterUrl(videoId)}")`;
+                cover.href = media.url;
+                cover.title = media.url;
+                cover.setAttribute('aria-label', title);
+                cover.style.backgroundImage = `url("${media.image}")`;
 
-                const duration = document.createElement('span');
-                duration.className = 'video-duration';
-                cover.appendChild(duration);
+                const badge = document.createElement('span');
+                badge.className = 'video-duration';
+                badge.textContent = media.badge || '';
+                cover.appendChild(badge);
                 return cover;
             },
 
@@ -379,22 +406,67 @@ define([
              * Displays content of the article inside of the iframe
              * @method renderContent
              */
-            renderContent: function (model, content, videoId) {
+            renderContent: function (model, content, page) {
                 const frameDocument = app.content.sandbox.el.contentDocument;
                 const url = model.get('url');
                 frameDocument.documentElement.style.fontSize = bg.settings.get('articleFontSize') + '%';
 
-                frameDocument.querySelector('#smart-rss-content').replaceChildren(videoId
-                    ? articleContent.fromVideoDescription(content === '&nbsp;' ? '' : content, videoId)
-                    : articleContent.fromHTML(content, url));
+                frameDocument.querySelector('#smart-rss-content').replaceChildren(page ? this.createPageContent(page) : articleContent.fromHTML(content, url));
 
-                const link = frameDocument.querySelector('#smart-rss-url');
-                link.setAttribute('href', url || '');
-                link.title = url;
-                const address = document.createElement('span');
-                address.textContent = videoId ? '' : articleContent.shortenUrl(url).split('/')[0];
-                link.replaceChildren(videoId ? Locale.OPEN_ON_YOUTUBE : Locale.FULL_ARTICLE, address);
-                address.hidden = !!videoId;
+                const links = page ? page.links : [{
+                    text: Locale.FULL_ARTICLE,
+                    url: url,
+                    address: articleContent.shortenUrl(url).split('/')[0]
+                }];
+                frameDocument.querySelector('#smart-rss-content-footer').replaceChildren(...links.filter((link) => link.url).map((data) => {
+                    const link = document.createElement('a');
+                    link.className = 'smart-rss-link';
+                    link.rel = 'noopener';
+                    link.href = data.url;
+                    link.title = data.url;
+                    link.textContent = data.text;
+                    if (data.address) {
+                        const address = document.createElement('span');
+                        address.textContent = data.address;
+                        link.appendChild(address);
+                    }
+                    return link;
+                }));
+            },
+
+            /**
+             * Creates content for website with dedicated support
+             * @method createPageContent
+             * @param page {Object} result of getPage
+             * @return {DocumentFragment}
+             */
+            createPageContent: function (page) {
+                const fragment = document.createDocumentFragment();
+                const facts = page.facts.filter(([, value]) => value);
+                if (facts.length) {
+                    fragment.append(articleContent.fromFacts(facts));
+                }
+                if (page.text) {
+                    fragment.append(articleContent.fromText(page.text, page.textLinks));
+                }
+                return fragment;
+            },
+
+            /**
+             * Updates already displayed article after its details get downloaded
+             * @method updatePage
+             * @param previous {Object} displayed result of getPage
+             * @param page {Object} the new one
+             */
+            updatePage: function (previous, page) {
+                this.el.querySelector('.stats').textContent = page.stats.filter(Boolean).join(' · ');
+                const badge = this.el.querySelector('.video-duration');
+                if (badge) {
+                    badge.textContent = page.media && page.media.badge || '';
+                }
+                if (page.text !== previous.text || String(page.facts) !== String(previous.facts)) {
+                    app.content.sandbox.el.contentDocument.querySelector('#smart-rss-content').replaceChildren(this.createPageContent(page));
+                }
             },
 
             /**
@@ -402,23 +474,8 @@ define([
              * @method renderDetails
              * @param details {Object} data from helpers/articleDetails
              */
-            renderDetails: function (details, videoId) {
+            renderDetails: function (details) {
                 const container = app.content.sandbox.el.contentDocument.querySelector('#smart-rss-content');
-
-                if (videoId) {
-                    const duration = this.el.querySelector('.video-duration');
-                    if (duration && details.duration) {
-                        duration.textContent = formatDuration(details.duration);
-                    }
-                    this.el.querySelector('.stats').textContent = [
-                        details.views && `${formatCount(details.views)} ${Locale.VIEWS}`,
-                        details.likes && `${formatCount(details.likes)} ${Locale.LIKES}`
-                    ].filter(Boolean).join(' · ');
-                    if (details.description.length > container.textContent.length) {
-                        container.replaceChildren(articleContent.fromVideoDescription(details.description, videoId));
-                    }
-                    return;
-                }
 
                 const text = container.textContent.trim();
                 if (details.description && text.length < SHORT_CONTENT_LENGTH && !details.description.startsWith(text.substring(0, 40))) {

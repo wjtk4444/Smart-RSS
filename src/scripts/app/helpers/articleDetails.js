@@ -3,7 +3,7 @@
  * @module App
  * @submodule helpers/articleDetails
  */
-define(['helpers/youtube'], function (youtube) {
+define(function () {
     const failed = new Set();
 
     async function getPage(url, signal) {
@@ -45,22 +45,6 @@ define(['helpers/youtube'], function (youtube) {
         return null;
     }
 
-    async function getVideoDetails(videoId, signal) {
-        const page = await getPage(youtube.getWatchUrl(videoId), signal);
-        const data = readObject(page.text, 'ytInitialPlayerResponse');
-        if (!data || !data.videoDetails || data.videoDetails.videoId !== videoId) {
-            throw new Error('No details of video ' + videoId);
-        }
-        const video = data.videoDetails;
-        const microformat = data.microformat && data.microformat.playerMicroformatRenderer || {};
-        return {
-            description: video.shortDescription || '',
-            duration: parseInt(video.lengthSeconds, 10) || 0,
-            views: parseInt(video.viewCount, 10) || 0,
-            likes: parseInt(microformat.likeCount, 10) || 0
-        };
-    }
-
     async function getArticleDetails(url, signal) {
         const page = await getPage(url, signal);
         const pageDocument = new DOMParser().parseFromString(page.text, 'text/html');
@@ -100,19 +84,18 @@ define(['helpers/youtube'], function (youtube) {
 
         /**
          * @param model {Item}
-         * @param videoId {String|null}
+         * @param site {Object|null} website with dedicated support, see scripts/sites
          * @param signal {AbortSignal}
          * @return {Promise} details or null if website doesn't provide them
          */
-        download: async function (model, videoId, signal) {
+        download: async function (model, site, signal) {
             const url = model.get('url');
-            if (failed.has(model.id) || !/^https?:/.test(url)) {
+            if (failed.has(model.id) || (site && !site.download) || !/^https?:/.test(url)) {
                 return null;
             }
             try {
-                const details = await (videoId ? getVideoDetails(videoId, signal) : getArticleDetails(url, signal));
-                // duration of the live stream is not known until it ends
-                if (!model.get('deleted') && (!videoId || details.duration)) {
+                const details = await (site ? site.download(url, {getPage, readObject}, signal) : getArticleDetails(url, signal));
+                if (!model.get('deleted') && (!site || !site.isComplete || site.isComplete(details))) {
                     // string, because objects created here disappear with this window
                     model.save('details', JSON.stringify(details));
                 }

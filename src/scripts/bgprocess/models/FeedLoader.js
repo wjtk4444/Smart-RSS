@@ -2,7 +2,7 @@
  * @module BgProcess
  * @submodule models/FeedLoader
  */
-define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon) {
+define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSSParser, Favicon, sites) {
     /**
      * How long to remember that article was removed
      */
@@ -78,10 +78,9 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
             };
 
             parsedData.forEach((item) => {
-                // older versions identified videos by address, for shorts it's different
-                const shortId = item.videoId ? `https://www.youtube.com/shorts/${item.videoId}${item.sourceID}` : '';
-                const existingItem = items.get(item.id) || items.get(item.linkId) || items.get(shortId);
-                delete item.linkId;
+                const knownId = [item.id, ...(item.oldIds || [])].find((id) => items.get(id));
+                const existingItem = knownId && items.get(knownId);
+                delete item.oldIds;
                 if (existingItem) {
                     item.id = existingItem.id;
                 }
@@ -128,6 +127,9 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
 
                 const titleChanged = existingItem.get('title').trim() !== item.title.trim();
                 const contentChanged = existingItem.get('content') !== item.content;
+                if (item.siteData && existingItem.get('siteData') !== item.siteData) {
+                    existingItem.save({site: item.site, siteData: item.siteData});
+                }
                 if (!titleChanged && !contentChanged && existingItem.get('author') === item.author) {
                     return;
                 }
@@ -141,8 +143,9 @@ define(['modules/RSSParser', '../../libs/favicon'], function (RSSParser, Favicon
                 if (contentChanged) {
                     changes.parsedContent = {};
                 }
-                // video is still the same video after changing its title, article most likely got an update
-                if (titleChanged && !item.videoId) {
+                // article most likely got an update
+                const site = sites.get(item.site);
+                if (titleChanged && !(site && site.keepsRead)) {
                     changes.date = item.date;
                     changes.unread = true;
                     changes.visited = false;

@@ -1,6 +1,6 @@
 {
   "name": "smart-rss-columns",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "private": true,
   "description": "RSS reader for Firefox with three-column layout, fork of Smart RSS",
   "license": "MIT",

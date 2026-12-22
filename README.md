@@ -7,11 +7,16 @@ Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LIC
 
 - new look, with proper light and dark themes instead of inverted colors
 - YouTube: thumbnail (opens the video on YouTube), length, views and full description, with links, timestamps and hashtags
+- Nyaa: size, category, seeders, leechers and downloads
 - images and summaries downloaded from websites when the feed doesn't provide them
 - new articles are always inserted in the right place of the list
 - refreshing the reader doesn't close its tab
 - icons of feeds are verified, YouTube channels use their avatars
 - videos stay read after their title changes
+
+## Websites with dedicated support
+
+Each one is a single file in `src/scripts/sites`, `index.js` there describes what it may contain.
 
 ## Build
 

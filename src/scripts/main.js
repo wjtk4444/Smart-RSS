@@ -8,6 +8,7 @@ require.config({
         underscore: '../libs/underscore.min',
         backbone: '../libs/backbone.min',
         text: '../libs/require.text',
+        sites: '../sites'
     },
 
     shim: {

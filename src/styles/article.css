@@ -176,10 +176,13 @@ hr {
 }
 
 #smart-rss-content-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin-top: 1.75rem;
 }
 
-#smart-rss-url {
+.smart-rss-link {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -193,15 +196,11 @@ hr {
   text-decoration: none;
 }
 
-#smart-rss-url:hover {
+.smart-rss-link:hover {
   background: var(--bg-hover);
 }
 
-#smart-rss-url[href=''] {
-  display: none;
-}
-
-#smart-rss-url::after {
+.smart-rss-link::after {
   content: "";
   flex: none;
   width: 0.95rem;
@@ -210,8 +209,26 @@ hr {
   mask: url("/images/icons/external.svg") center / contain no-repeat;
 }
 
-#smart-rss-url span {
+.smart-rss-link span {
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* values provided by websites with dedicated support */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1.5rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+:root #smart-rss-content .facts dt {
+  color: var(--text-muted) !important;
+}
+
+.facts dd {
+  margin: 0;
 }

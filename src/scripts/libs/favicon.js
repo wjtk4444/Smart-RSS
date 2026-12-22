@@ -3,7 +3,7 @@
  * @module BgProcess
  * @submodule libs/favicon
  */
-define(function () {
+define(['sites/index'], function (sites) {
     const DEFAULT_ICON = '/images/feed.png';
     const ICON_SIZE = 64;
     const MAX_CANDIDATES = 6;
@@ -45,10 +45,6 @@ define(function () {
             }
         }
         return null;
-    }
-
-    function isYouTube(url) {
-        return /(^|\.)youtube\.com$/.test(url.hostname);
     }
 
     function getDocument(url) {
@@ -101,15 +97,6 @@ define(function () {
             // website itself may be unavailable, the icon still may be there
         }
         return [...new Set(candidates.filter(Boolean).slice(0, MAX_CANDIDATES - 1).concat(website.origin + '/favicon.ico'))];
-    }
-
-    async function getAvatar(website) {
-        const page = await getDocument(website.toString());
-        const image = page.document.querySelector('meta[property="og:image"]');
-        if (!image || !/^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\//.test(image.content)) {
-            throw new Error('No avatar on ' + website);
-        }
-        return image.content.replace(/=s\d+/, '=s' + ICON_SIZE * 2);
     }
 
     function readAsDataURL(blob) {
@@ -206,9 +193,12 @@ define(function () {
         if (!website) {
             throw new Error('Unknown website of ' + source.get('url'));
         }
-        if (isYouTube(website) && website.pathname !== '/' && settings.get('youtubeAvatars') === 'yes') {
+        for (const site of sites.all) {
             try {
-                return await downloadIcon(await getAvatar(website));
+                const address = site.getIconAddress && await site.getIconAddress(website, getDocument);
+                if (address) {
+                    return await downloadIcon(address);
+                }
             } catch (e) {
                 // use icon of the website
             }
