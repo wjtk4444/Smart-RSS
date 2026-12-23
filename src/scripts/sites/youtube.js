@@ -43,6 +43,12 @@ define(function () {
         name: 'youtube',
         title: 'YouTube',
 
+        // the same video may have different addresses: shorts, additional parameters
+        getKey: function (url) {
+            const id = getVideoId(url);
+            return id && getWatchUrl(id);
+        },
+
         parse: function (node) {
             const element = node.getElementsByTagNameNS(NAMESPACE, 'videoId')[0];
             const id = element && element.textContent.trim();

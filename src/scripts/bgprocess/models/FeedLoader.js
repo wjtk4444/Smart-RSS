@@ -128,9 +128,20 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
                 return String(text).replace(/[\-\[\]\/{}()*+?.\\^$|]/g, '\\$&');
             };
 
+            // articles saved under any other address, created only when it's needed
+            let savedByKey = null;
+            const findByKey = (item) => {
+                const site = sites.get(item.site);
+                if (!site || !site.getKey) {
+                    return undefined;
+                }
+                savedByKey = savedByKey || new Map(currentItems.map((saved) => [site.getKey(saved.get('url')), saved]));
+                return savedByKey.get(site.getKey(item.url));
+            };
+
             parsedData.forEach((item) => {
                 const knownId = [item.id, ...(item.oldIds || [])].find((id) => items.get(id));
-                const existingItem = knownId && items.get(knownId);
+                const existingItem = knownId ? items.get(knownId) : findByKey(item);
                 delete item.oldIds;
                 if (existingItem) {
                     item.id = existingItem.id;
