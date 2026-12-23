@@ -75,9 +75,7 @@ define([
 
             events: {
                 // 'dragstart .articles-list-item': 'handleDragStart',
-                'mousedown .articles-list-item': 'handleMouseDown',
                 'click .articles-list-item': 'handleClick',
-                'auxclick .articles-list-item': 'handleAuxClick',
                 'mouseup .articles-list-item': 'handleMouseUp',
                 'dblclick .articles-list-item': 'handleItemDblClick',
                 'mousedown .item-pin,.item-pinned': 'handleClickPin'
@@ -90,30 +88,6 @@ define([
              */
             handleItemDblClick: function () {
                 app.actions.execute('articles:oneFullArticle');
-            },
-
-            /**
-             * Prevents autoscroll, middle click opens the article instead
-             * @method handleMouseDown
-             * @triggered on mouse down on article
-             * @param event {MouseEvent}
-             */
-            handleMouseDown: function (event) {
-                if (event.button === 1) {
-                    event.preventDefault();
-                }
-            },
-
-            /**
-             * Opens article in new tab
-             * @method handleAuxClick
-             * @triggered on middle click on article
-             * @param event {MouseEvent}
-             */
-            handleAuxClick: function (event) {
-                if (event.button === 1) {
-                    app.actions.execute('articles:oneFullArticle', event);
-                }
             },
 
             /**

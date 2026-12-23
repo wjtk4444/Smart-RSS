@@ -10,9 +10,6 @@ define(function () {
         name: 'nyaa',
         title: 'Nyaa',
 
-        // files are still the same after changing the title
-        keepsRead: true,
-
         /**
          * Accepts home page, results of search and uploads of the user
          */

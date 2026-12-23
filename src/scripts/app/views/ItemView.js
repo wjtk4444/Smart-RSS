@@ -18,10 +18,10 @@ define([
         /**
          * Tag name of article item element
          * @property tagName
-         * @default 'div'
+         * @default 'a'
          * @type String
          */
-        tagName: 'div',
+        tagName: 'a',
 
         /**
          * Class name of article item element
@@ -133,6 +133,11 @@ define([
                     article.favicon = source.get('favicon');
                 }
                 article.author = article.sourceTitle !== article.author ? article.sourceTitle + ' - ' + article.author : article.author;
+            }
+            if (article.url) {
+                this.el.href = article.url;
+            } else {
+                this.el.removeAttribute('href');
             }
             if (bg.settings.get('showFullHeadline') === '1') {
                 this.el.classList.add('full-headline');

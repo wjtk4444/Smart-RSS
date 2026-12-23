@@ -194,12 +194,8 @@ define(['modules/RSSParser', '../../libs/favicon', 'sites/index'], function (RSS
                 if (contentChanged) {
                     changes.parsedContent = {};
                 }
-                // article most likely got an update
-                const site = sites.get(item.site);
-                if (titleChanged && !(site && site.keepsRead)) {
-                    changes.date = item.date;
-                    changes.unread = true;
-                    changes.visited = false;
+                if (titleChanged) {
+                    // it's still the same article, so it stays read and in the same place
                     changes.details = '';
                 }
                 existingItem.save(changes);

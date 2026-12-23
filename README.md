@@ -17,7 +17,7 @@ Fork of [Smart RSS](https://github.com/SmartRSS/Smart-RSS) 2.23.2 (MIT, see [LIC
 - channels of YouTube, repositories of GitHub, games on Steam, Nyaa and Hacker News can be added using ordinary addresses of their pages
 - update interval displayed next to folders, and next to feeds that differ from their folder
 - icons of feeds are verified, YouTube channels use their avatars
-- videos stay read after their title changes
+- articles stay read after their title or contents change
 
 ## Websites with dedicated support
 

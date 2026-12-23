@@ -43,9 +43,6 @@ define(function () {
         name: 'youtube',
         title: 'YouTube',
 
-        // video is still the same video after changing its title
-        keepsRead: true,
-
         parse: function (node) {
             const element = node.getElementsByTagNameNS(NAMESPACE, 'videoId')[0];
             const id = element && element.textContent.trim();

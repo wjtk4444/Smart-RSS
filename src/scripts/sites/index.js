@@ -10,8 +10,7 @@
  * - parse(node) - reads <item>/<entry> of the feed, returns null if it's from other website, otherwise object with optional
  *     - key, oldKeys - identifier of the article, if the one provided by the feed is not reliable, and the ones used before
  *     - content - HTML or text to use instead of the one read by the generic parser
- *     - data - object with values worth keeping, updated together with the feed and never makes article unread
- * - keepsRead - true if article shouldn't become unread after its title changes
+ *     - data - object with values worth keeping, updated together with the feed
  * - getFeedTitle(url, title) - promise of better title for feed that calls itself title, null to keep it
  * - getIconAddress(url, getDocument) - promise of address of the icon for given feed, null to use icon of the website
  *

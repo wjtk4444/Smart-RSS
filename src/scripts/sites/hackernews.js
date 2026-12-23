@@ -20,7 +20,11 @@ define(function () {
         parse: function (node) {
             const comments = [...node.children].find((element) => element.localName === 'comments');
             const match = comments && DISCUSSION.exec(comments.textContent.trim());
-            return match && {data: {id: match[1]}};
+            return match && {
+                // address of the article is sometimes replaced. Feeds with guid may contain many comments of one discussion
+                key: node.querySelector('guid') ? undefined : getDiscussionUrl(match[1]),
+                data: {id: match[1]}
+            };
         },
 
         hasArticle: (url) => !DISCUSSION.test(url),
