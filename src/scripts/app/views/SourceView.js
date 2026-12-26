@@ -81,7 +81,7 @@ define([
                 setFavicon(fragment.querySelector('.source-icon.icon'), data.favicon);
                 fragment.querySelector('.source-title').textContent = data.title;
                 fragment.querySelector('.source-counter').textContent = data.count;
-                updateInterval.render(fragment.querySelector('.source-interval'), updateInterval.isDifferentThanParent(this.model) ? interval : null);
+                updateInterval.render(fragment.querySelector('.source-interval'), updateInterval.isWorthDisplaying(this.model) ? interval : null);
                 this.el.appendChild(fragment);
 
                 if (bg.sourceToFocus === this.model.get('id')) {

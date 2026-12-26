@@ -11,6 +11,7 @@ define(['modules/Locale'], function (Locale) {
         /**
          * Folders don't have their own interval, setting it changes all feeds inside.
          * That's why the most common one is used, in case of a tie the default or the shortest one.
+         * Feeds that are never updated count only if there are no others.
          * @param folderID {String}
          * @return {Number|null} interval in minutes, 0 if feeds aren't updated, null if there are no feeds
          */
@@ -23,20 +24,27 @@ define(['modules/Locale'], function (Locale) {
             if (!counts.size) {
                 return null;
             }
+            if (counts.size > 1) {
+                counts.delete(0);
+            }
             const highestCount = Math.max(...counts.values());
             const candidates = [...counts.keys()].filter((interval) => counts.get(interval) === highestCount);
             const defaultInterval = bg.Source.getDefaultUpdateInterval();
             if (candidates.includes(defaultInterval)) {
                 return defaultInterval;
             }
-            return candidates.length === 1 ? candidates[0] : Math.min(...candidates.filter((interval) => interval > 0));
+            return Math.min(...candidates);
         },
 
         /**
          * @param source {Source}
-         * @return {Boolean} true if interval is different than the one displayed next to the folder (or the default one)
+         * @return {Boolean} true if interval has to be displayed next to the feed: it's different than the one of the folder
+         * (or the default one), or updates of this feed were turned off
          */
-        isDifferentThanParent: function (source) {
+        isWorthDisplaying: function (source) {
+            if (parseInt(source.get('updateEvery')) === 0) {
+                return true;
+            }
             const folder = bg.folders.get(source.get('folderID'));
             return source.getUpdateInterval() !== (folder ? this.ofFolder(folder.id) : bg.Source.getDefaultUpdateInterval());
         },
